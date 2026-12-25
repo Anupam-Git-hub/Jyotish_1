@@ -998,7 +998,7 @@ export default function App() {
             {activeWindow === 'compare' ? (
               <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
                 <div className="flex flex-col items-center space-y-2">
-                  <div className="w-full max-w-[600px] px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-800 flex items-center justify-between">
+                  <div className="w-full max-w-[620px] px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-800 flex items-center justify-between">
                     <span>{t.windowJpl}</span>
                     {jplChart ? (
                       <span className="text-[11px] font-normal text-slate-500 font-data">
@@ -1022,7 +1022,7 @@ export default function App() {
                       svgRef={svgRef}
                     />
                   ) : jplUnavailable && !progress.active ? (
-                    <div className="w-full max-w-[600px] aspect-square bg-white border border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center p-8 text-center gap-3">
+                    <div className="w-full max-w-[620px] aspect-square bg-white border border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center p-8 text-center gap-3">
                       <CloudOff className="w-8 h-8 text-slate-400" />
                       <h3 className="text-sm font-semibold text-slate-900">
                         {t.jplNoDataTitle}
@@ -1039,7 +1039,7 @@ export default function App() {
                       </button>
                     </div>
                   ) : (
-                    <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500 gap-2">
+                    <div className="w-full max-w-[620px] aspect-square bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500 gap-2">
                       {progress.active && <Loader2 className="w-4 h-4 animate-spin text-[#C2410C]" />}
                       <span>{progress.active ? `${t.stepFetching}...` : t.emptyChart}</span>
                     </div>
@@ -1047,7 +1047,7 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-col items-center space-y-2">
-                  <div className="w-full max-w-[600px] px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-800 flex items-center justify-between">
+                  <div className="w-full max-w-[620px] px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-800 flex items-center justify-between">
                     <span>{t.windowSwiss}</span>
                     {swissChart ? (
                       <span className="text-[11px] font-normal text-slate-500 font-data">
@@ -1071,7 +1071,7 @@ export default function App() {
                       svgRef={swissSvgRef}
                     />
                   ) : (
-                    <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500 gap-2">
+                    <div className="w-full max-w-[620px] aspect-square bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500 gap-2">
                       {swissLoading && <Loader2 className="w-4 h-4 animate-spin text-[#C2410C]" />}
                       <span>{swissLoading ? t.swissComputing : t.emptyChart}</span>
                     </div>
@@ -1083,7 +1083,7 @@ export default function App() {
                 {/* Explicit Honest Source Banner */}
                 {chart && (
                   <div
-                    className={`w-full max-w-[600px] px-4 py-2.5 rounded-md border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                    className={`w-full max-w-[620px] px-4 py-2.5 rounded-md border text-xs flex flex-wrap items-center justify-between gap-2 ${
                       chart.ephemerisSource === 'fallback-offline'
                         ? 'bg-amber-50 border-amber-300 text-amber-900'
                         : chart.ephemerisSource === 'jpl-horizons-mixed' ||
@@ -1126,7 +1126,7 @@ export default function App() {
 
                 {/* Polar Warning Banner */}
                 {chart?.polarWarning && (
-                  <div className="w-full max-w-[600px] px-4 py-2 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-center gap-2">
+                  <div className="w-full max-w-[620px] px-4 py-2 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{t.polarWarning}</span>
                   </div>
@@ -1145,7 +1145,7 @@ export default function App() {
                     svgRef={activeWindow === 'swiss' ? swissSvgRef : svgRef}
                   />
                 ) : activeWindow === 'jpl' && jplUnavailable && !progress.active ? (
-                  <div className="w-full max-w-[600px] aspect-square bg-white border border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center p-8 text-center gap-4">
+                  <div className="w-full max-w-[620px] aspect-square bg-white border border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center p-8 text-center gap-4">
                     <CloudOff className="w-10 h-10 text-slate-400" />
                     <div className="space-y-2 max-w-sm">
                       <h3 className="text-base font-semibold text-slate-900 font-display-odia">
@@ -1173,7 +1173,7 @@ export default function App() {
                     </div>
                   </div>
                 ) : (
-                  <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-200 rounded-md flex flex-col items-center justify-center p-8 text-center text-sm text-slate-500 gap-3">
+                  <div className="w-full max-w-[620px] aspect-square bg-white border border-slate-200 rounded-md flex flex-col items-center justify-center p-8 text-center text-sm text-slate-500 gap-3">
                     {isBusy ? (
                       <>
                         <Loader2 className="w-6 h-6 animate-spin text-[#C2410C]" />

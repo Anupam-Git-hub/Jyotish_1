@@ -62,18 +62,18 @@ export function ComparisonPanel({
 
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[700px]">
+          <table className="w-full text-left border-collapse min-w-[740px]">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <th className="py-3 px-4">{t.colPlanet}</th>
-                <th className="py-3 px-3 text-right">{t.compareJplCol}</th>
-                <th className="py-3 px-3 text-right">{t.compareSwissCol}</th>
-                <th className="py-3 px-3 text-right">{t.compareDiffCol}</th>
-                <th className="py-3 px-3">{t.colRashi}</th>
-                <th className="py-3 px-4 text-center">{t.compareParityCol}</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs sm:text-[13px] font-semibold text-slate-600">
+                <th className="py-3 px-4 whitespace-nowrap">{t.colPlanet}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.compareJplCol}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.compareSwissCol}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.compareDiffCol}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t.colRashi}</th>
+                <th className="py-3 px-4 text-center whitespace-nowrap">{t.compareParityCol}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-slate-100 text-[13px] sm:text-sm">
               {jplRows.map((jRow) => {
                 const sRow = swissMap.get(jRow.id);
                 if (!sRow) return null;
@@ -105,23 +105,23 @@ export function ComparisonPanel({
                         {lang === 'or' ? lbl.or : lbl.en}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right font-data text-xs text-slate-700 whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm text-slate-700 whitespace-nowrap">
                       {d(formatDms(jRow.siderealLon))}
                     </td>
-                    <td className="py-3 px-3 text-right font-data text-xs font-medium text-slate-900 whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm font-medium text-slate-900 whitespace-nowrap">
                       {d(formatDms(sRow.siderealLon))}
                     </td>
                     <td
-                      className={`py-3 px-3 text-right font-data text-xs font-semibold whitespace-nowrap ${
+                      className={`py-3 px-3 text-right font-data text-[13px] sm:text-sm font-semibold whitespace-nowrap ${
                         absArcsec > 30 ? 'text-amber-700' : 'text-emerald-700'
                       }`}
                     >
                       {d(diffText)}
                     </td>
-                    <td className="py-3 px-3 text-xs text-slate-700 whitespace-nowrap">
+                    <td className="py-3 px-3 text-[13px] sm:text-sm text-slate-700 whitespace-nowrap">
                       {lang === 'or' ? rashi.or : rashi.en}
                     </td>
-                    <td className="py-3 px-4 text-center text-xs font-medium whitespace-nowrap">
+                    <td className="py-3 px-4 text-center text-xs sm:text-[13px] font-medium whitespace-nowrap">
                       <span
                         className={
                           exactParity ? 'text-emerald-700' : 'text-amber-700'

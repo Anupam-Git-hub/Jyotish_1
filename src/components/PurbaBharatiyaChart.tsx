@@ -20,18 +20,17 @@ interface ChamberGeometry {
   rashiIndex: number; // 0 = Mesha .. 11 = Meena
   kind: 'rect' | 'tri';
   points: string;
+  // For squares: center coordinates. For triangles: right-angle corner & leg unit directions.
+  cx: number;
+  cy: number;
+  dirX: 1 | -1 | 0;
+  dirY: 1 | -1 | 0;
   labelX: number;
   labelY: number;
-  labelAnchor: 'start' | 'middle' | 'end';
   houseX: number;
   houseY: number;
   lagnaBadgeX: number;
   lagnaBadgeY: number;
-  contentX: number;
-  contentY: number;
-  maxCols: number;
-  colSpacing: number;
-  rowSpacing: number;
 }
 
 /**
@@ -45,218 +44,299 @@ const CHAMBERS: ReadonlyArray<ChamberGeometry> = [
     rashiIndex: 0,
     kind: 'rect',
     points: '200,0 400,0 400,200 200,200',
+    cx: 300,
+    cy: 115,
+    dirX: 0,
+    dirY: 0,
     labelX: 300,
-    labelY: 26,
-    labelAnchor: 'middle',
-    houseX: 218,
-    houseY: 24,
-    lagnaBadgeX: 382,
-    lagnaBadgeY: 24,
-    contentX: 300,
-    contentY: 108,
-    maxCols: 2,
-    colSpacing: 84,
-    rowSpacing: 26,
+    labelY: 25,
+    houseX: 222,
+    houseY: 25,
+    lagnaBadgeX: 374,
+    lagnaBadgeY: 25,
   },
-  // 1: Vrisha (top-left, upper-right triangle)
+  // 1: Vrisha (top-left, upper-right triangle) — right angle (200, 0)
   {
     rashiIndex: 1,
     kind: 'tri',
     points: '0,0 200,0 200,200',
-    labelX: 146,
-    labelY: 24,
-    labelAnchor: 'middle',
-    houseX: 184,
-    houseY: 158,
-    lagnaBadgeX: 184,
-    lagnaBadgeY: 24,
-    contentX: 138,
-    contentY: 74,
-    maxCols: 2,
-    colSpacing: 58,
-    rowSpacing: 21,
+    cx: 200,
+    cy: 0,
+    dirX: -1,
+    dirY: 1,
+    labelX: 114,
+    labelY: 22,
+    houseX: 179,
+    houseY: 152,
+    lagnaBadgeX: 173,
+    lagnaBadgeY: 22,
   },
-  // 2: Mithuna (top-left, lower-left triangle)
+  // 2: Mithuna (top-left, lower-left triangle) — right angle (0, 200)
   {
     rashiIndex: 2,
     kind: 'tri',
     points: '0,0 200,200 0,200',
-    labelX: 54,
-    labelY: 186,
-    labelAnchor: 'middle',
-    houseX: 18,
-    houseY: 44,
-    lagnaBadgeX: 18,
-    lagnaBadgeY: 186,
-    contentX: 60,
-    contentY: 126,
-    maxCols: 2,
-    colSpacing: 56,
-    rowSpacing: 21,
+    cx: 0,
+    cy: 200,
+    dirX: 1,
+    dirY: -1,
+    labelX: 86,
+    labelY: 178,
+    houseX: 21,
+    houseY: 48,
+    lagnaBadgeX: 27,
+    lagnaBadgeY: 178,
   },
   // 3: Karkata (middle-left square)
   {
     rashiIndex: 3,
     kind: 'rect',
     points: '0,200 200,200 200,400 0,400',
+    cx: 100,
+    cy: 315,
+    dirX: 0,
+    dirY: 0,
     labelX: 100,
-    labelY: 226,
-    labelAnchor: 'middle',
-    houseX: 18,
-    houseY: 224,
-    lagnaBadgeX: 182,
-    lagnaBadgeY: 224,
-    contentX: 100,
-    contentY: 308,
-    maxCols: 2,
-    colSpacing: 84,
-    rowSpacing: 26,
+    labelY: 225,
+    houseX: 22,
+    houseY: 225,
+    lagnaBadgeX: 174,
+    lagnaBadgeY: 225,
   },
-  // 4: Simha (bottom-left, upper-left triangle)
+  // 4: Simha (bottom-left, upper-left triangle) — right angle (0, 400)
   {
     rashiIndex: 4,
     kind: 'tri',
     points: '0,400 200,400 0,600',
-    labelX: 54,
+    cx: 0,
+    cy: 400,
+    dirX: 1,
+    dirY: 1,
+    labelX: 86,
     labelY: 422,
-    labelAnchor: 'middle',
-    houseX: 18,
-    houseY: 566,
-    lagnaBadgeX: 18,
+    houseX: 21,
+    houseY: 552,
+    lagnaBadgeX: 27,
     lagnaBadgeY: 422,
-    contentX: 60,
-    contentY: 478,
-    maxCols: 2,
-    colSpacing: 56,
-    rowSpacing: 21,
   },
-  // 5: Kanya (bottom-left, lower-right triangle)
+  // 5: Kanya (bottom-left, lower-right triangle) — right angle (200, 600)
   {
     rashiIndex: 5,
     kind: 'tri',
     points: '200,400 200,600 0,600',
-    labelX: 146,
-    labelY: 586,
-    labelAnchor: 'middle',
-    houseX: 184,
-    houseY: 444,
-    lagnaBadgeX: 184,
-    lagnaBadgeY: 586,
-    contentX: 138,
-    contentY: 530,
-    maxCols: 2,
-    colSpacing: 58,
-    rowSpacing: 21,
+    cx: 200,
+    cy: 600,
+    dirX: -1,
+    dirY: -1,
+    labelX: 114,
+    labelY: 578,
+    houseX: 179,
+    houseY: 448,
+    lagnaBadgeX: 173,
+    lagnaBadgeY: 578,
   },
   // 6: Tula (bottom-center square)
   {
     rashiIndex: 6,
     kind: 'rect',
     points: '200,400 400,400 400,600 200,600',
+    cx: 300,
+    cy: 515,
+    dirX: 0,
+    dirY: 0,
     labelX: 300,
-    labelY: 426,
-    labelAnchor: 'middle',
-    houseX: 218,
-    houseY: 424,
-    lagnaBadgeX: 382,
-    lagnaBadgeY: 424,
-    contentX: 300,
-    contentY: 508,
-    maxCols: 2,
-    colSpacing: 84,
-    rowSpacing: 26,
+    labelY: 425,
+    houseX: 222,
+    houseY: 425,
+    lagnaBadgeX: 374,
+    lagnaBadgeY: 425,
   },
-  // 7: Vrischika (bottom-right, lower-left triangle)
+  // 7: Vrischika (bottom-right, lower-left triangle) — right angle (400, 600)
   {
     rashiIndex: 7,
     kind: 'tri',
     points: '400,400 600,600 400,600',
-    labelX: 454,
-    labelY: 586,
-    labelAnchor: 'middle',
-    houseX: 416,
-    houseY: 444,
-    lagnaBadgeX: 416,
-    lagnaBadgeY: 586,
-    contentX: 462,
-    contentY: 530,
-    maxCols: 2,
-    colSpacing: 58,
-    rowSpacing: 21,
+    cx: 400,
+    cy: 600,
+    dirX: 1,
+    dirY: -1,
+    labelX: 486,
+    labelY: 578,
+    houseX: 421,
+    houseY: 448,
+    lagnaBadgeX: 427,
+    lagnaBadgeY: 578,
   },
-  // 8: Dhanu (bottom-right, upper-right triangle)
+  // 8: Dhanu (bottom-right, upper-right triangle) — right angle (600, 400)
   {
     rashiIndex: 8,
     kind: 'tri',
     points: '400,400 600,400 600,600',
-    labelX: 546,
+    cx: 600,
+    cy: 400,
+    dirX: -1,
+    dirY: 1,
+    labelX: 514,
     labelY: 422,
-    labelAnchor: 'middle',
-    houseX: 582,
-    houseY: 566,
-    lagnaBadgeX: 582,
+    houseX: 579,
+    houseY: 552,
+    lagnaBadgeX: 573,
     lagnaBadgeY: 422,
-    contentX: 540,
-    contentY: 478,
-    maxCols: 2,
-    colSpacing: 56,
-    rowSpacing: 21,
   },
   // 9: Makara (middle-right square)
   {
     rashiIndex: 9,
     kind: 'rect',
     points: '400,200 600,200 600,400 400,400',
+    cx: 500,
+    cy: 315,
+    dirX: 0,
+    dirY: 0,
     labelX: 500,
-    labelY: 226,
-    labelAnchor: 'middle',
-    houseX: 418,
-    houseY: 224,
-    lagnaBadgeX: 582,
-    lagnaBadgeY: 224,
-    contentX: 500,
-    contentY: 308,
-    maxCols: 2,
-    colSpacing: 84,
-    rowSpacing: 26,
+    labelY: 225,
+    houseX: 422,
+    houseY: 225,
+    lagnaBadgeX: 574,
+    lagnaBadgeY: 225,
   },
-  // 10: Kumbha (top-right, lower-right triangle)
+  // 10: Kumbha (top-right, lower-right triangle) — right angle (600, 200)
   {
     rashiIndex: 10,
     kind: 'tri',
     points: '600,0 600,200 400,200',
-    labelX: 546,
-    labelY: 186,
-    labelAnchor: 'middle',
-    houseX: 582,
-    houseY: 44,
-    lagnaBadgeX: 582,
-    lagnaBadgeY: 186,
-    contentX: 540,
-    contentY: 126,
-    maxCols: 2,
-    colSpacing: 56,
-    rowSpacing: 21,
+    cx: 600,
+    cy: 200,
+    dirX: -1,
+    dirY: -1,
+    labelX: 514,
+    labelY: 178,
+    houseX: 579,
+    houseY: 48,
+    lagnaBadgeX: 573,
+    lagnaBadgeY: 178,
   },
-  // 11: Meena (top-right, upper-left triangle)
+  // 11: Meena (top-right, upper-left triangle) — right angle (400, 0)
   {
     rashiIndex: 11,
     kind: 'tri',
     points: '400,0 600,0 400,200',
-    labelX: 454,
-    labelY: 24,
-    labelAnchor: 'middle',
-    houseX: 416,
-    houseY: 158,
-    lagnaBadgeX: 416,
-    lagnaBadgeY: 24,
-    contentX: 462,
-    contentY: 74,
-    maxCols: 2,
-    colSpacing: 58,
-    rowSpacing: 21,
+    cx: 400,
+    cy: 0,
+    dirX: 1,
+    dirY: 1,
+    labelX: 486,
+    labelY: 22,
+    houseX: 421,
+    houseY: 152,
+    lagnaBadgeX: 427,
+    lagnaBadgeY: 22,
   },
 ];
+
+interface SlotLayout {
+  x: number;
+  y: number;
+  pillW: number;
+  pillH: number;
+  fontSize: number;
+}
+
+/**
+ * Hypotenuse-safe slot calculator for both 200x200 squares and right triangles.
+ * In local triangle coordinates (u, v) from the right-angle corner: u + v < 200.
+ */
+function getSlotLayout(
+  ch: ChamberGeometry,
+  count: number,
+  idx: number
+): SlotLayout {
+  if (ch.kind === 'rect') {
+    if (count <= 2) {
+      const rowStep = 40;
+      const y = ch.cy + (idx - (count - 1) / 2) * rowStep;
+      return { x: ch.cx, y, pillW: 136, pillH: 32, fontSize: 19 };
+    }
+    if (count === 3) {
+      const rowStep = 36;
+      const y = ch.cy + (idx - 1) * rowStep;
+      return { x: ch.cx, y, pillW: 132, pillH: 30, fontSize: 18 };
+    }
+    const cols = 2;
+    const rows = Math.ceil(count / cols);
+    const row = Math.floor(idx / cols);
+    const col = idx % cols;
+    const itemsInRow = row === rows - 1 ? count - row * cols : cols;
+    const colStep = count === 4 ? 94 : 92;
+    const rowStep = count === 4 ? 36 : count <= 6 ? 30 : 25;
+    const pillW = count === 4 ? 88 : 86;
+    const pillH = count === 4 ? 29 : count <= 6 ? 25 : 22;
+    const fontSize = count === 4 ? 15.5 : count <= 6 ? 14 : 12.5;
+    return {
+      x: ch.cx + (col - (itemsInRow - 1) / 2) * colStep,
+      y: ch.cy + (row - (rows - 1) / 2) * rowStep,
+      pillW,
+      pillH,
+      fontSize,
+    };
+  }
+
+  // Right-triangle local coordinates (u along horizontal leg, v along vertical leg)
+  const toWorld = (u: number, v: number) => ({
+    x: ch.cx + ch.dirX * u,
+    y: ch.cy + ch.dirY * v,
+  });
+
+  if (count === 1) {
+    const p = toWorld(64, 68);
+    return { x: p.x, y: p.y, pillW: 106, pillH: 27, fontSize: 17 };
+  }
+
+  if (count === 2) {
+    const slots = [
+      { u: 68, v: 56, pillW: 102, pillH: 25, fontSize: 15.5 },
+      { u: 54, v: 87, pillW: 88, pillH: 24, fontSize: 14.5 },
+    ];
+    const s = slots[idx];
+    const p = toWorld(s.u, s.v);
+    return { x: p.x, y: p.y, pillW: s.pillW, pillH: s.pillH, fontSize: s.fontSize };
+  }
+
+  if (count === 3) {
+    const slots = [
+      { u: 68, v: 52, pillW: 102, pillH: 23, fontSize: 14 },
+      { u: 55, v: 79, pillW: 86, pillH: 22, fontSize: 13.5 },
+      { u: 42, v: 106, pillW: 72, pillH: 21, fontSize: 12.5 },
+    ];
+    const s = slots[idx];
+    const p = toWorld(s.u, s.v);
+    return { x: p.x, y: p.y, pillW: s.pillW, pillH: s.pillH, fontSize: s.fontSize };
+  }
+
+  if (count === 4) {
+    const slots = [
+      { u: 37, v: 48, pillW: 62, pillH: 22, fontSize: 12 },
+      { u: 103, v: 48, pillW: 62, pillH: 22, fontSize: 12 },
+      { u: 56, v: 78, pillW: 88, pillH: 22, fontSize: 13 },
+      { u: 40, v: 106, pillW: 70, pillH: 21, fontSize: 12 },
+    ];
+    const s = slots[idx];
+    const p = toWorld(s.u, s.v);
+    return { x: p.x, y: p.y, pillW: s.pillW, pillH: s.pillH, fontSize: s.fontSize };
+  }
+
+  // 5+ occupants inside a triangle: safe 2-column rows clamped to the diagonal
+  const row = Math.floor(idx / 2);
+  const col = idx % 2;
+  const v = 50 + row * 22;
+  const availW = Math.max(46, 200 - v - 14);
+  const isSingleLast = idx === count - 1 && count % 2 === 1;
+  const pillW = isSingleLast ? Math.min(82, availW) : Math.min(58, (availW - 4) / 2);
+  const u = isSingleLast
+    ? 8 + availW / 2
+    : 8 + pillW / 2 + col * (pillW + 4);
+  const p = toWorld(u, v);
+  return { x: p.x, y: p.y, pillW, pillH: 20, fontSize: 11 };
+}
 
 interface PurbaBharatiyaChartProps {
   chart: ChartResponse;
@@ -267,6 +347,39 @@ interface PurbaBharatiyaChartProps {
   selectedBodyId: BodyId | null;
   onSelectBody: (id: BodyId | null) => void;
   svgRef?: React.RefObject<SVGSVGElement | null>;
+}
+
+/**
+ * Renders node base label with crisp cross-platform SVG subscript ('m'/'t')
+ * instead of Unicode ₘ/ₜ glyphs that render inconsistently on Android & Windows.
+ */
+function renderBodyToken(
+  body: BodyPosition,
+  lang: Language,
+  degText: string
+) {
+  const lbl = BODY_LABELS[body.id];
+  const rawAbbr = lang === 'or' ? lbl.abbrOr : lbl.abbrEn;
+  const baseAbbr = rawAbbr.replace(/[ₘₜ]$/, '');
+  const subTag = body.nodeKind === 'mean' ? 'm' : body.nodeKind === 'true' ? 't' : null;
+  const retroSuffix = body.retrograde
+    ? lang === 'or'
+      ? '(ବ)'
+      : '(R)'
+    : '';
+
+  if (subTag) {
+    return (
+      <>
+        {baseAbbr}
+        <tspan fontSize="0.72em" dy="2.5">
+          {subTag}
+        </tspan>
+        <tspan dy="-2.5">{`${retroSuffix} ${degText}`}</tspan>
+      </>
+    );
+  }
+  return `${baseAbbr}${retroSuffix} ${degText}`;
 }
 
 export function PurbaBharatiyaChart({
@@ -316,6 +429,7 @@ export function PurbaBharatiyaChart({
   const moonCenterText = moonBody
     ? d(`${moonBody.nakshatraIndex + 1}/${moonBody.rashiIndex + 1}`)
     : '';
+  const centerFontSize = moonCenterText.length >= 5 ? 52 : 58;
 
   const lagnaRashiIndex = chart.lagna.rashiIndex;
   const lagnaRashiName =
@@ -331,7 +445,7 @@ export function PurbaBharatiyaChart({
 
   return (
     <div className="relative flex flex-col items-center w-full">
-      <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-300 rounded-md overflow-hidden">
+      <div className="w-full max-w-[620px] aspect-square bg-white border border-slate-300 rounded-md overflow-hidden">
         <svg
           ref={svgRef}
           viewBox="0 0 600 600"
@@ -340,7 +454,7 @@ export function PurbaBharatiyaChart({
           aria-label={`${t.chartCenterTitle} — ${lagnaRashiName}`}
           style={{
             fontFamily:
-              "'Noto Sans Oriya', 'Plus Jakarta Sans', system-ui, sans-serif",
+              "'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', 'Plus Jakarta Sans', system-ui, sans-serif",
           }}
           onClick={() => onSelectBody(null)}
         >
@@ -363,25 +477,11 @@ export function PurbaBharatiyaChart({
             const rashiText = lang === 'or' ? rashi.or : rashi.shortEn;
             const occupants = byRashi[ch.rashiIndex];
 
-            // Compute compact grid placement inside chamber
-            const count = occupants.length;
-            const cols =
-              count <= 2
-                ? 1
-                : ch.kind === 'rect'
-                  ? count <= 4
-                    ? 2
-                    : 2
-                  : 2;
-            const rows = Math.ceil(count / cols);
-            const rowStep =
-              ch.kind === 'tri' && rows >= 3
-                ? 18
-                : ch.rowSpacing;
-            const colStep =
-              ch.kind === 'tri' && cols === 2
-                ? 54
-                : ch.colSpacing;
+            // Shift triangle Rashi label slightly away from the right-angle corner when Lagna badge sits there
+            const labelX =
+              ch.kind === 'tri' && isLagna
+                ? ch.cx + ch.dirX * 102
+                : ch.labelX;
 
             return (
               <g key={ch.rashiIndex}>
@@ -398,12 +498,13 @@ export function PurbaBharatiyaChart({
                 <g clipPath={`url(#chamber-clip-${ch.rashiIndex})`}>
                   {/* Rashi label */}
                   <text
-                    x={ch.labelX}
+                    x={labelX}
                     y={ch.labelY}
-                    textAnchor={ch.labelAnchor}
-                    fontSize={ch.kind === 'rect' ? 12.5 : 11}
-                    fontWeight="600"
-                    fill={isLagna ? '#9A3412' : '#475569'}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={ch.kind === 'rect' ? 17 : 14.5}
+                    fontWeight="700"
+                    fill={isLagna ? '#9A3412' : '#334155'}
                   >
                     {rashiText}
                   </text>
@@ -414,8 +515,9 @@ export function PurbaBharatiyaChart({
                       x={ch.houseX}
                       y={ch.houseY}
                       textAnchor="middle"
-                      fontSize="10.5"
-                      fontWeight="500"
+                      dominantBaseline="central"
+                      fontSize={ch.kind === 'rect' ? 14.5 : 13.5}
+                      fontWeight="600"
                       fill="#64748B"
                     >
                       {d(houseNum)}
@@ -428,7 +530,16 @@ export function PurbaBharatiyaChart({
                       x={ch.lagnaBadgeX}
                       y={ch.lagnaBadgeY}
                       textAnchor="middle"
-                      fontSize={lang === 'or' ? 10.5 : 9.5}
+                      dominantBaseline="central"
+                      fontSize={
+                        ch.kind === 'rect'
+                          ? lang === 'or'
+                            ? 14
+                            : 13
+                          : lang === 'or'
+                            ? 12.5
+                            : 11.5
+                      }
                       fontWeight="700"
                       fill="#C2410C"
                     >
@@ -438,36 +549,16 @@ export function PurbaBharatiyaChart({
 
                   {/* Planetary occupants */}
                   {occupants.map((body, idx) => {
-                    const row = Math.floor(idx / cols);
-                    const col = idx % cols;
-                    const itemsInRow =
-                      row === rows - 1 ? count - row * cols : cols;
-                    const xOffset =
-                      (col - (itemsInRow - 1) / 2) * colStep;
-                    const yOffset =
-                      (row - (rows - 1) / 2) * rowStep;
-
-                    const px = ch.contentX + xOffset;
-                    const py = ch.contentY + yOffset;
+                    const slot = getSlotLayout(ch, occupants.length, idx);
                     const isSelected = selectedBodyId === body.id;
                     const lbl = BODY_LABELS[body.id];
-                    const abbr = lang === 'or' ? lbl.abbrOr : lbl.abbrEn;
-                    const retroSuffix = body.retrograde
-                      ? lang === 'or'
-                        ? '(ବ)'
-                        : '(R)'
-                      : '';
                     const degInt = String(Math.floor(body.degInSign)).padStart(2, '0');
                     const degText = `${d(degInt)}°`;
-
-                    const pillW =
-                      ch.kind === 'tri' && cols === 2 ? 52 : ch.kind === 'rect' ? 76 : 68;
-                    const pillH = ch.kind === 'tri' ? 18 : 22;
 
                     return (
                       <g
                         key={body.id}
-                        transform={`translate(${px}, ${py})`}
+                        transform={`translate(${slot.x}, ${slot.y})`}
                         className="cursor-pointer"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -479,11 +570,11 @@ export function PurbaBharatiyaChart({
                           {`${lang === 'or' ? lbl.or : lbl.en} — ${formatDms(body.degInSign)} ${rashiText}`}
                         </title>
                         <rect
-                          x={-pillW / 2}
-                          y={-pillH / 2}
-                          width={pillW}
-                          height={pillH}
-                          rx="3"
+                          x={-slot.pillW / 2}
+                          y={-slot.pillH / 2}
+                          width={slot.pillW}
+                          height={slot.pillH}
+                          rx="4"
                           fill={
                             isSelected
                               ? body.category === 'ascendant'
@@ -510,17 +601,18 @@ export function PurbaBharatiyaChart({
                                     ? '#CBD5E1'
                                     : 'transparent'
                           }
-                          strokeWidth="0.9"
+                          strokeWidth="1"
                         />
                         <text
                           x="0"
-                          y={ch.kind === 'tri' ? 3.5 : 4}
+                          y="0"
                           textAnchor="middle"
-                          fontSize={ch.kind === 'tri' ? (cols === 2 ? 10 : 11) : 12}
+                          dominantBaseline="central"
+                          fontSize={slot.fontSize}
                           fontWeight={body.category === 'ascendant' ? '700' : '600'}
                           fill={getBodyFill(body, isSelected)}
                         >
-                          {`${abbr}${retroSuffix} ${degText}`}
+                          {renderBodyToken(body, lang, degText)}
                         </text>
                       </g>
                     );
@@ -561,12 +653,12 @@ export function PurbaBharatiyaChart({
             y="300"
             textAnchor="middle"
             dominantBaseline="central"
-            fontSize="44"
+            fontSize={centerFontSize}
             fontWeight="700"
             fill="#0F172A"
             style={{
               fontFamily: useOdiaDigits
-                ? "'Noto Sans Oriya', system-ui, sans-serif"
+                ? "'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', system-ui, sans-serif"
                 : "'IBM Plex Mono', 'Plus Jakarta Sans', system-ui, sans-serif",
             }}
           >
@@ -576,28 +668,26 @@ export function PurbaBharatiyaChart({
       </div>
 
       {/* Interactive Inspector Strip below chart */}
-      <div className="w-full max-w-[600px] mt-3 min-h-[76px] border border-slate-200 bg-white rounded-md px-4 py-3 flex flex-col justify-center">
+      <div className="w-full max-w-[620px] mt-3 min-h-[78px] border border-slate-200 bg-white rounded-md px-4 py-3 flex flex-col justify-center">
         {selectedBody ? (
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-semibold text-slate-900">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-sm sm:text-[15px] font-semibold text-slate-900">
                   {lang === 'or'
                     ? BODY_LABELS[selectedBody.id].or
                     : BODY_LABELS[selectedBody.id].en}
                 </span>
-                <span className="text-xs text-slate-500">
-                  ·{' '}
-                  {selectedBody.retrograde ? t.retroWord : t.directWord}
+                <span className="text-xs sm:text-[13px] text-slate-500">
+                  · {selectedBody.retrograde ? t.retroWord : t.directWord}
                 </span>
                 {selectedBody.nodeKind && (
-                  <span className="text-xs text-slate-500">
-                    ·{' '}
-                    {selectedBody.nodeKind === 'true' ? t.nodeTrue : t.nodeMean}
+                  <span className="text-xs sm:text-[13px] text-slate-500">
+                    · {selectedBody.nodeKind === 'true' ? t.nodeTrue : t.nodeMean}
                   </span>
                 )}
               </div>
-              <div className="mt-1 text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1 font-data">
+              <div className="mt-1 text-xs sm:text-[13px] text-slate-600 flex flex-wrap gap-x-3 gap-y-1 font-data">
                 <span>
                   {lang === 'or'
                     ? RASHIS[selectedBody.rashiIndex].or
@@ -617,14 +707,14 @@ export function PurbaBharatiyaChart({
                 </span>
               </div>
             </div>
-            <div className="text-right text-xs text-slate-500 font-data">
+            <div className="text-left sm:text-right text-xs sm:text-[13px] text-slate-500 font-data">
               <div>
                 {t.colTropical}: {d(formatDms(selectedBody.tropicalLon))}
               </div>
               <div>
                 {t.colSidereal}: {d(formatDms(selectedBody.siderealLon))}
               </div>
-              <div className="text-[11px] text-slate-400 mt-0.5 font-sans">
+              <div className="text-xs text-slate-400 mt-0.5 font-sans">
                 {lang === 'or'
                   ? SOURCE_LABELS[selectedBody.source].or
                   : SOURCE_LABELS[selectedBody.source].en}
@@ -632,12 +722,16 @@ export function PurbaBharatiyaChart({
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-[13px] text-slate-500">
             <span>{t.tooltipHint}</span>
-            <div className="flex items-center gap-3 text-[11px]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <span className="text-[#C2410C] font-medium">{t.lagnaLabel}</span>
-              <span className="text-[#334155] font-medium">{t.legendMean}</span>
-              <span className="text-[#1E3A8A] font-medium">{t.legendTrue}</span>
+              <span className="text-[#334155] font-medium">
+                {lang === 'or' ? 'ମଧ୍ୟମ ରାହୁ/କେତୁ' : 'Mean Rahu/Ketu'} (<sub>m</sub>)
+              </span>
+              <span className="text-[#1E3A8A] font-medium">
+                {lang === 'or' ? 'ସ୍ପଷ୍ଟ ରାହୁ/କେତୁ' : 'True Rahu/Ketu'} (<sub>t</sub>)
+              </span>
               <span className="text-slate-600">{t.legendRetro}</span>
             </div>
           </div>

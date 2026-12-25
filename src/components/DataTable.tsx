@@ -73,21 +73,21 @@ export function DataTable({
 
       <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[820px]">
+          <table className="w-full text-left border-collapse min-w-[900px]">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <th className="py-3 px-4">{t.colPlanet}</th>
-                <th className="py-3 px-3 text-right">{t.colTropical}</th>
-                <th className="py-3 px-3 text-right">{t.colSidereal}</th>
-                <th className="py-3 px-3">{t.colRashi}</th>
-                <th className="py-3 px-3 text-right">{t.colDegInSign}</th>
-                <th className="py-3 px-3 text-center">{t.colHouse}</th>
-                <th className="py-3 px-3">{t.colNakshatra}</th>
-                <th className="py-3 px-3 text-right">{t.colMotion}</th>
-                <th className="py-3 px-4">{t.colSource}</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs sm:text-[13px] font-semibold text-slate-600">
+                <th className="py-3 px-4 whitespace-nowrap">{t.colPlanet}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t.colRashi}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.colDegInSign}</th>
+                <th className="py-3 px-3 text-center whitespace-nowrap">{t.colHouse}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t.colNakshatra}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.colMotion}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.colTropical}</th>
+                <th className="py-3 px-3 text-right whitespace-nowrap">{t.colSidereal}</th>
+                <th className="py-3 px-4 whitespace-nowrap">{t.colSource}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-slate-100 text-[13px] sm:text-sm">
               {rows.map((row) => {
                 const isSelected = selectedBodyId === row.id;
                 const isNodeHiddenInChart =
@@ -127,38 +127,38 @@ export function DataTable({
                         {lang === 'or' ? lbl.or : lbl.en}
                       </span>
                       {row.retrograde && (
-                        <span className="ml-1.5 text-xs text-slate-500 font-normal">
+                        <span className="ml-1.5 text-xs sm:text-[13px] text-slate-500 font-normal">
                           ({t.retroWord})
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right font-data text-xs text-slate-600 whitespace-nowrap">
-                      {d(formatDms(row.tropicalLon))}
-                    </td>
-                    <td className="py-3 px-3 text-right font-data text-xs font-medium text-slate-900 whitespace-nowrap">
-                      {d(formatDms(row.siderealLon))}
-                    </td>
                     <td className="py-3 px-3 text-slate-700 whitespace-nowrap">
                       {lang === 'or' ? rashi.or : rashi.en}
                     </td>
-                    <td className="py-3 px-3 text-right font-data text-xs text-slate-800 whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm text-slate-800 whitespace-nowrap">
                       {d(formatDms(row.degInSign))}
                     </td>
-                    <td className="py-3 px-3 text-center font-data text-xs font-semibold text-slate-800">
+                    <td className="py-3 px-3 text-center font-data text-[13px] sm:text-sm font-semibold text-slate-800">
                       {d(row.houseFromLagna)}
                     </td>
-                    <td className="py-3 px-3 text-slate-600 whitespace-nowrap text-xs">
+                    <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
                       {lang === 'or' ? nak.or : nak.en} ({d(row.pada)})
                     </td>
-                    <td className="py-3 px-3 text-right font-data text-xs text-slate-600 whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm text-slate-600 whitespace-nowrap">
                       {row.speedDegPerDay === null
                         ? '—'
                         : d(
                             `${row.speedDegPerDay >= 0 ? '+' : ''}${row.speedDegPerDay.toFixed(4)}`
                           )}
                     </td>
+                    <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm text-slate-600 whitespace-nowrap">
+                      {d(formatDms(row.tropicalLon))}
+                    </td>
+                    <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm font-medium text-slate-900 whitespace-nowrap">
+                      {d(formatDms(row.siderealLon))}
+                    </td>
                     <td
-                      className={`py-3 px-4 text-xs whitespace-nowrap ${
+                      className={`py-3 px-4 text-xs sm:text-[13px] whitespace-nowrap ${
                         row.source === 'fallback-offline'
                           ? 'text-amber-700 font-medium'
                           : 'text-slate-500'

@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Noto Sans Oriya", "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-serif-odia: "Noto Serif Oriya", "Noto Sans Oriya", Georgia, serif;
-  --font-mono-data: "IBM Plex Mono", "Noto Sans Oriya", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Noto Sans Oriya", "Nirmala UI", "Kalinga", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif-odia: "Noto Serif Oriya", "Noto Sans Oriya", "Nirmala UI", "Kalinga", Georgia, serif;
+  --font-mono-data: "IBM Plex Mono", "Noto Sans Oriya", "Nirmala UI", ui-monospace, SFMono-Regular, monospace;
   --color-accent: #C2410C;
   --color-accent-hover: #9A3412;
   --color-secondary-node: #1E3A8A;
@@ -15,6 +15,9 @@
     font-family: var(--font-sans);
     background-color: #F6F7F9;
     color: #0F172A;
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
