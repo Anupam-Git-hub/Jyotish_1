@@ -78,9 +78,9 @@ export function DataTable({
               <tr className="border-b border-slate-200 bg-slate-50 text-xs sm:text-[13px] font-semibold text-slate-600">
                 <th className="py-3 px-4 whitespace-nowrap">{t.colPlanet}</th>
                 <th className="py-3 px-3 whitespace-nowrap">{t.colRashi}</th>
+                <th className="py-3 px-3 whitespace-nowrap">{t.colNakshatra}</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">{t.colDegInSign}</th>
                 <th className="py-3 px-3 text-center whitespace-nowrap">{t.colHouse}</th>
-                <th className="py-3 px-3 whitespace-nowrap">{t.colNakshatra}</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">{t.colMotion}</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">{t.colTropical}</th>
                 <th className="py-3 px-3 text-right whitespace-nowrap">{t.colSidereal}</th>
@@ -135,14 +135,14 @@ export function DataTable({
                     <td className="py-3 px-3 text-slate-700 whitespace-nowrap">
                       {lang === 'or' ? rashi.or : rashi.en}
                     </td>
+                    <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
+                      {lang === 'or' ? nak.or : nak.en} ({d(row.pada)})
+                    </td>
                     <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm text-slate-800 whitespace-nowrap">
                       {d(formatDms(row.degInSign))}
                     </td>
                     <td className="py-3 px-3 text-center font-data text-[13px] sm:text-sm font-semibold text-slate-800">
                       {d(row.houseFromLagna)}
-                    </td>
-                    <td className="py-3 px-3 text-slate-600 whitespace-nowrap">
-                      {lang === 'or' ? nak.or : nak.en} ({d(row.pada)})
                     </td>
                     <td className="py-3 px-3 text-right font-data text-[13px] sm:text-sm text-slate-600 whitespace-nowrap">
                       {row.speedDegPerDay === null

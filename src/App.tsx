@@ -6,6 +6,7 @@ import {
   Download,
   FileJson,
   Loader2,
+  Menu,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -29,6 +30,10 @@ import {
 import { PurbaBharatiyaChart } from './components/PurbaBharatiyaChart.tsx';
 import { DataTable } from './components/DataTable.tsx';
 import { ComparisonPanel } from './components/ComparisonPanel.tsx';
+import { NavDrawer, type AppView } from './components/NavDrawer.tsx';
+import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
+import { PATRIKA_TEXT } from './shared/patrikaI18n.ts';
+import { loadPersonProfiles } from './shared/profiles.ts';
 
 type ActiveWindow = 'jpl' | 'swiss' | 'compare';
 
@@ -71,6 +76,12 @@ export default function App() {
   const [nodeMode, setNodeMode] = useState<NodeDisplayMode>('both');
   const [showHouseNumbers, setShowHouseNumbers] = useState<boolean>(true);
   const [selectedBodyId, setSelectedBodyId] = useState<BodyId | null>(null);
+  const [activeView, setActiveView] = useState<AppView>('workbench');
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [savedProfilesCount, setSavedProfilesCount] = useState<number>(
+    () => loadPersonProfiles().length
+  );
+  const [patrikaGenerateTrigger, setPatrikaGenerateTrigger] = useState<number>(0);
 
   const [form, setForm] = useState<FormState>({
     date: initialNow.date,
@@ -419,60 +430,135 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F172A]">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-[1280px] mx-auto px-5 h-16 flex items-center justify-between gap-8">
-          <a
-            href="#chart-stage"
-            className="text-lg font-bold tracking-tight text-slate-900 font-display-odia whitespace-nowrap shrink-0"
-          >
-            {t.brand}
-          </a>
+      <NavDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        activeView={activeView}
+        onSelectView={(view) => {
+          setActiveView(view);
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }}
+        lang={lang}
+        useOdiaDigits={useOdiaDigits}
+        savedProfilesCount={savedProfilesCount}
+      />
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-            <a
-              href="#chart-stage"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+      {/* Strict 3-Zone Top Bar Contract with Left Hamburger Trigger */}
+      <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-4 sm:gap-8">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={PATRIKA_TEXT[lang].menuOpenLabel}
+              className="w-10 h-10 -ml-1.5 rounded-md flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
             >
-              {t.navChart}
-            </a>
-            <a
-              href="#positions"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('workbench')}
+              className="text-base sm:text-lg font-bold tracking-tight text-slate-900 font-display-odia whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {t.navTable}
-            </a>
-            <a
-              href="#parameters"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              {t.navAstro}
-            </a>
-            <a
-              href="#methodology"
-              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-            >
-              {t.navMethod}
-            </a>
-          </nav>
+              {t.brand}
+            </button>
+          </div>
+
+          {activeView === 'workbench' ? (
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+              <a
+                href="#chart-stage"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {t.navChart}
+              </a>
+              <a
+                href="#positions"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {t.navTable}
+              </a>
+              <a
+                href="#parameters"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {t.navAstro}
+              </a>
+              <a
+                href="#methodology"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {t.navMethod}
+              </a>
+            </nav>
+          ) : (
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+              <a
+                href="#patrika-form"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {PATRIKA_TEXT[lang].labelName}
+              </a>
+              <a
+                href="#patrika-sheet"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {PATRIKA_TEXT[lang].docTitle}
+              </a>
+              <a
+                href="#patrika-dasha"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {lang === 'or' ? 'ବିଂଶୋତ୍ତରୀ ଦଶା' : 'Vimshottari Dasha'}
+              </a>
+            </nav>
+          )}
 
           <button
             type="button"
-            onClick={() => generateChart()}
-            disabled={isBusy}
+            onClick={() => {
+              if (activeView === 'patrika') {
+                setPatrikaGenerateTrigger((n) => n + 1);
+              } else {
+                generateChart();
+              }
+            }}
+            disabled={activeView === 'workbench' && isBusy}
             className="px-4 py-2 text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
           >
-            {isBusy ? (
+            {activeView === 'workbench' && isBusy ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
               <RefreshCw className="w-3.5 h-3.5" />
             )}
-            <span>{isBusy ? t.generatingBtn : t.generateBtn}</span>
+            <span>
+              {activeView === 'patrika'
+                ? PATRIKA_TEXT[lang].generatePatrikaBtn
+                : isBusy
+                  ? t.generatingBtn
+                  : t.generateBtn}
+            </span>
           </button>
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 py-8 space-y-10">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 py-8 space-y-10 patrika-print-root">
+        {activeView === 'patrika' && (
+          <PersonPatrikaView
+            lang={lang}
+            onChangeLang={setLang}
+            useOdiaDigits={useOdiaDigits}
+            onChangeOdiaDigits={setUseOdiaDigits}
+            nodeMode={nodeMode}
+            onChangeNodeMode={setNodeMode}
+            showHouseNumbers={showHouseNumbers}
+            onToggleHouseNumbers={() => setShowHouseNumbers((v) => !v)}
+            onProfilesCountChange={setSavedProfilesCount}
+            generateTrigger={patrikaGenerateTrigger}
+          />
+        )}
+
+        <div className={activeView === 'workbench' ? 'space-y-10 no-print' : 'hidden no-print'}>
         {/* Intro Heading & Interactive Display Controls Toolbar */}
         <section className="flex flex-col gap-6 border-b border-slate-200 pb-6">
           <div className="max-w-3xl">
@@ -1289,9 +1375,10 @@ export default function App() {
             <p>{t.methodNote3}</p>
           </div>
         </section>
+        </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white mt-8">
+      <footer className="no-print border-t border-slate-200 bg-white mt-8">
         <div className="max-w-[1280px] mx-auto px-5 py-5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
           <span>{t.footerText}</span>
           <span>

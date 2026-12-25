@@ -347,6 +347,8 @@ interface PurbaBharatiyaChartProps {
   selectedBodyId: BodyId | null;
   onSelectBody: (id: BodyId | null) => void;
   svgRef?: React.RefObject<SVGSVGElement | null>;
+  hideInspector?: boolean;
+  frameClassName?: string;
 }
 
 /**
@@ -391,6 +393,8 @@ export function PurbaBharatiyaChart({
   selectedBodyId,
   onSelectBody,
   svgRef,
+  hideInspector = false,
+  frameClassName,
 }: PurbaBharatiyaChartProps) {
   const t = UI_TEXT[lang];
   const d = (val: string | number) => localizeDigits(val, useOdiaDigits);
@@ -445,7 +449,12 @@ export function PurbaBharatiyaChart({
 
   return (
     <div className="relative flex flex-col items-center w-full">
-      <div className="w-full max-w-[620px] aspect-square bg-white border border-slate-300 rounded-md overflow-hidden">
+      <div
+        className={
+          frameClassName ??
+          'w-full max-w-[620px] aspect-square bg-white border border-slate-300 rounded-md overflow-hidden'
+        }
+      >
         <svg
           ref={svgRef}
           viewBox="0 0 600 600"
@@ -668,6 +677,7 @@ export function PurbaBharatiyaChart({
       </div>
 
       {/* Interactive Inspector Strip below chart */}
+      {!hideInspector && (
       <div className="w-full max-w-[620px] mt-3 min-h-[78px] border border-slate-200 bg-white rounded-md px-4 py-3 flex flex-col justify-center">
         {selectedBody ? (
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
@@ -737,6 +747,7 @@ export function PurbaBharatiyaChart({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
