@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Oriya", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-serif-odia: "Noto Serif Oriya", "Noto Sans Oriya", Georgia, serif;
+  --font-mono-data: "IBM Plex Mono", "Noto Sans Oriya", ui-monospace, SFMono-Regular, monospace;
+  --color-accent: #C2410C;
+  --color-accent-hover: #9A3412;
+  --color-secondary-node: #1E3A8A;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #F6F7F9;
+    color: #0F172A;
+  }
+
+  body {
+    line-height: 1.5;
+    overflow-x: clip;
+  }
+
+  /* Ensure Odia upper/lower vowel signs (matras) never clip */
+  button,
+  input,
+  select,
+  label,
+  th,
+  td {
+    line-height: 1.45;
+  }
+}
+
+.font-display-odia {
+  font-family: var(--font-serif-odia);
+}
+
+.font-data {
+  font-family: var(--font-mono-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom hairline range slider for Biraja Panjika calibration */
+input[type="range"].calibration-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: #CBD5E1;
+  outline: none;
+}
+
+input[type="range"].calibration-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #C2410C;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+input[type="range"].calibration-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #C2410C;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

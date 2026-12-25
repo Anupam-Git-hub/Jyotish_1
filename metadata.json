@@ -1,0 +1,6 @@
+{
+  "name": "Purba Bharatiya Lagna Chart (ପୂର୍ବ ଭାରତୀୟ ଲଗ୍ନ ଚକ୍ର)",
+  "description": "Odia and English Eastern Indian (Purba Bharatiya) Lagna Chart generator backed by NASA JPL Horizons ephemerides, featuring Lahiri, Raman, KP, Tropical, and custom Biraja Panjika calibration with both Mean and True Lunar Nodes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

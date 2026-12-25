@@ -1,0 +1,1305 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  CloudOff,
+  Download,
+  FileJson,
+  Loader2,
+  RefreshCw,
+} from 'lucide-react';
+import {
+  formatDms,
+  localizeDigits,
+  type AyanamsaId,
+  type BodyId,
+  type ChartQueryInput,
+  type ChartResponse,
+  type NodeDisplayMode,
+} from './shared/astronomy.ts';
+import { computeSwissChart } from './shared/swissEngine.ts';
+import {
+  AYANAMSA_OPTIONS,
+  BODY_LABELS,
+  CITY_PRESETS,
+  RASHIS,
+  UI_TEXT,
+  type Language,
+} from './shared/i18n.ts';
+import { PurbaBharatiyaChart } from './components/PurbaBharatiyaChart.tsx';
+import { DataTable } from './components/DataTable.tsx';
+import { ComparisonPanel } from './components/ComparisonPanel.tsx';
+
+type ActiveWindow = 'jpl' | 'swiss' | 'compare';
+
+interface FormState {
+  date: string;
+  time: string;
+  tzOffsetHours: string;
+  lat: string;
+  lon: string;
+  ayanamsa: AyanamsaId;
+  customOffsetArcmin: number;
+  includeNodes: boolean;
+  forceOffline: boolean;
+}
+
+interface ProgressState {
+  active: boolean;
+  stage: 'fetching' | 'ayanamsa' | 'rendering';
+  bodyId?: string;
+  jplId?: string;
+  index?: number;
+  total?: number;
+  status?: 'live' | 'cached' | 'fallback';
+}
+
+function getDefaultNowIst(): { date: string; time: string } {
+  // Default to current moment in IST (+05:30)
+  const istMs = Date.now() + 5.5 * 3600 * 1000;
+  const ist = new Date(istMs);
+  const date = ist.toISOString().slice(0, 10);
+  const time = ist.toISOString().slice(11, 19);
+  return { date, time };
+}
+
+export default function App() {
+  const initialNow = useRef(getDefaultNowIst()).current;
+
+  const [lang, setLang] = useState<Language>('or');
+  const [useOdiaDigits, setUseOdiaDigits] = useState<boolean>(false);
+  const [nodeMode, setNodeMode] = useState<NodeDisplayMode>('both');
+  const [showHouseNumbers, setShowHouseNumbers] = useState<boolean>(true);
+  const [selectedBodyId, setSelectedBodyId] = useState<BodyId | null>(null);
+
+  const [form, setForm] = useState<FormState>({
+    date: initialNow.date,
+    time: initialNow.time,
+    tzOffsetHours: '5.5',
+    lat: '20.2961',
+    lon: '85.8245',
+    ayanamsa: 'lahiri',
+    customOffsetArcmin: 0,
+    includeNodes: true,
+    forceOffline: false,
+  });
+
+  const [activeWindow, setActiveWindow] = useState<ActiveWindow>('swiss');
+  const [jplChart, setJplChart] = useState<ChartResponse | null>(null);
+  const [jplUnavailable, setJplUnavailable] = useState<boolean>(false);
+  const [swissChart, setSwissChart] = useState<ChartResponse | null>(null);
+  const [swissLoading, setSwissLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [progress, setProgress] = useState<ProgressState>({
+    active: false,
+    stage: 'fetching',
+  });
+
+  const chart =
+    activeWindow === 'swiss'
+      ? swissChart
+      : activeWindow === 'compare'
+        ? jplChart ?? swissChart
+        : jplChart;
+  const isBusy =
+    activeWindow === 'swiss'
+      ? swissLoading
+      : activeWindow === 'compare'
+        ? progress.active || swissLoading
+        : progress.active;
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const swissSvgRef = useRef<SVGSVGElement | null>(null);
+  const eventSourceRef = useRef<EventSource | null>(null);
+
+  const t = UI_TEXT[lang];
+  const d = (val: string | number) => localizeDigits(val, useOdiaDigits);
+
+  // Sync <html lang> dynamically when toggling Odia / English
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const buildQueryParams = useCallback((state: FormState): URLSearchParams => {
+    const customOffsetDeg =
+      state.ayanamsa === 'biraja_custom' ? state.customOffsetArcmin / 60 : 0;
+    return new URLSearchParams({
+      date: state.date,
+      time: state.time.length === 5 ? `${state.time}:00` : state.time,
+      tz_offset_hours: state.tzOffsetHours,
+      lat: state.lat,
+      lon: state.lon,
+      ayanamsa: state.ayanamsa,
+      custom_offset_deg: customOffsetDeg.toFixed(6),
+      include_nodes: String(state.includeNodes),
+      force_offline: String(state.forceOffline),
+    });
+  }, []);
+
+  const toQueryInput = useCallback((state: FormState): ChartQueryInput => {
+    const customOffsetDeg =
+      state.ayanamsa === 'biraja_custom' ? state.customOffsetArcmin / 60 : 0;
+    return {
+      date: state.date,
+      time: state.time.length === 5 ? `${state.time}:00` : state.time,
+      tzOffsetHours: Number(state.tzOffsetHours),
+      lat: Number(state.lat),
+      lon: Number(state.lon),
+      ayanamsa: state.ayanamsa,
+      customOffsetDeg,
+      includeNodes: state.includeNodes,
+      forceOffline: state.forceOffline,
+    };
+  }, []);
+
+  const fetchChartRest = useCallback(
+    async (params: URLSearchParams) => {
+      setProgress({ active: true, stage: 'fetching' });
+      const res = await fetch(`/api/chart?${params.toString()}`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        // Backend proxy missing (e.g. static host like GitHub Pages) or unreachable
+        setJplChart(null);
+        setJplUnavailable(true);
+        setProgress({ active: false, stage: 'fetching' });
+        return;
+      }
+      const json = (await res.json()) as Partial<ChartResponse> & { error?: string };
+      if (!json || !Array.isArray(json.bodies) || !json.lagna) {
+        setJplChart(null);
+        setJplUnavailable(true);
+        setProgress({ active: false, stage: 'fetching' });
+        return;
+      }
+      setProgress({ active: true, stage: 'rendering' });
+      setJplUnavailable(false);
+      setJplChart(json as ChartResponse);
+      setSelectedBodyId(null);
+      setProgress({ active: false, stage: 'rendering' });
+    },
+    []
+  );
+
+  const fetchSwissChart = useCallback(
+    async (target: FormState) => {
+      setSwissLoading(true);
+      try {
+        // Runs 100% statically in the browser via swisseph-wasm (no backend required)
+        const result = await computeSwissChart(toQueryInput(target));
+        setSwissChart(result);
+        setSelectedBodyId(null);
+      } finally {
+        setSwissLoading(false);
+      }
+    },
+    [toQueryInput]
+  );
+
+  const validateForm = useCallback(
+    (target: FormState): boolean => {
+      const latNum = Number(target.lat);
+      const lonNum = Number(target.lon);
+      const tzNum = Number(target.tzOffsetHours);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(target.date) ||
+        !/^\d{2}:\d{2}(:\d{2})?$/.test(target.time) ||
+        !Number.isFinite(latNum) ||
+        latNum < -90 ||
+        latNum > 90 ||
+        !Number.isFinite(lonNum) ||
+        lonNum < -180 ||
+        lonNum > 180 ||
+        !Number.isFinite(tzNum) ||
+        tzNum < -14 ||
+        tzNum > 14
+      ) {
+        setErrorMsg(t.errorInvalid);
+        return false;
+      }
+      return true;
+    },
+    [t.errorInvalid]
+  );
+
+  const generateJplChart = useCallback(
+    (params: URLSearchParams) => {
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+        eventSourceRef.current = null;
+      }
+
+      setJplUnavailable(false);
+      setProgress({ active: true, stage: 'fetching', index: 0, total: 7 });
+
+      if (typeof EventSource !== 'undefined') {
+        const es = new EventSource(`/api/chart/stream?${params.toString()}`);
+        eventSourceRef.current = es;
+        let finished = false;
+
+        es.addEventListener('progress', (event) => {
+          try {
+            const payload = JSON.parse((event as MessageEvent).data) as {
+              stage: 'fetching' | 'ayanamsa' | 'rendering';
+              bodyId?: string;
+              jplId?: string;
+              index?: number;
+              total?: number;
+              status?: 'live' | 'cached' | 'fallback';
+            };
+            setProgress({ active: true, ...payload });
+          } catch {
+            // Ignore malformed progress event
+          }
+        });
+
+        es.addEventListener('result', (event) => {
+          finished = true;
+          es.close();
+          eventSourceRef.current = null;
+          try {
+            const result = JSON.parse((event as MessageEvent).data) as ChartResponse;
+            setJplUnavailable(false);
+            setJplChart(result);
+            setSelectedBodyId(null);
+          } catch {
+            setJplChart(null);
+            setJplUnavailable(true);
+          } finally {
+            setProgress({ active: false, stage: 'rendering' });
+          }
+        });
+
+        es.addEventListener('error', () => {
+          es.close();
+          eventSourceRef.current = null;
+          if (!finished) {
+            fetchChartRest(params).catch(() => {
+              setJplChart(null);
+              setJplUnavailable(true);
+              setProgress({ active: false, stage: 'fetching' });
+            });
+          }
+        });
+      } else {
+        fetchChartRest(params).catch(() => {
+          setJplChart(null);
+          setJplUnavailable(true);
+          setProgress({ active: false, stage: 'fetching' });
+        });
+      }
+    },
+    [fetchChartRest]
+  );
+
+  const generateChart = useCallback(
+    (overrideState?: FormState, targetWindow?: ActiveWindow) => {
+      const target = overrideState ?? form;
+      const win = targetWindow ?? activeWindow;
+      if (!validateForm(target)) return;
+
+      setErrorMsg(null);
+      const params = buildQueryParams(target);
+
+      if (win === 'jpl') {
+        generateJplChart(params);
+      } else if (win === 'swiss') {
+        fetchSwissChart(target).catch((err) => {
+          setErrorMsg(err instanceof Error ? err.message : t.errorServer);
+        });
+      } else {
+        fetchSwissChart(target).catch((err) => {
+          setErrorMsg(err instanceof Error ? err.message : t.errorServer);
+        });
+        generateJplChart(params);
+      }
+    },
+    [activeWindow, buildQueryParams, fetchSwissChart, form, generateJplChart, t.errorServer, validateForm]
+  );
+
+  const handleWindowSwitch = (win: ActiveWindow) => {
+    setActiveWindow(win);
+    setSelectedBodyId(null);
+    setErrorMsg(null);
+    if (!validateForm(form)) return;
+    const params = buildQueryParams(form);
+    if (win === 'swiss' && !swissChart && !swissLoading) {
+      fetchSwissChart(form).catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : t.errorServer);
+      });
+    } else if (win === 'jpl' && !jplChart && !progress.active) {
+      generateJplChart(params);
+    } else if (win === 'compare') {
+      if (!swissChart && !swissLoading) {
+        fetchSwissChart(form).catch((err) => {
+          setErrorMsg(err instanceof Error ? err.message : t.errorServer);
+        });
+      }
+      if (!jplChart && !progress.active) generateJplChart(params);
+    }
+  };
+
+  // Initial load with static Swiss Ephemeris (works offline & on GitHub Pages without a backend)
+  useEffect(() => {
+    generateChart(form, 'swiss');
+    return () => {
+      if (eventSourceRef.current) {
+        eventSourceRef.current.close();
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    generateChart();
+  };
+
+  const handleUseNow = () => {
+    const now = getDefaultNowIst();
+    const updated: FormState = {
+      ...form,
+      date: now.date,
+      time: now.time,
+      tzOffsetHours: '5.5',
+    };
+    setForm(updated);
+    generateChart(updated);
+  };
+
+  const handleCitySelect = (lat: number, lon: number, tzOffsetHours: number) => {
+    setForm((prev) => ({
+      ...prev,
+      lat: lat.toFixed(4),
+      lon: lon.toFixed(4),
+      tzOffsetHours: String(tzOffsetHours),
+    }));
+  };
+
+  const handleExportSvg = () => {
+    const useSwissExport =
+      activeWindow === 'swiss' || (activeWindow === 'compare' && !jplChart);
+    const targetRef = useSwissExport ? swissSvgRef.current : svgRef.current;
+    if (!targetRef || !chart) return;
+    const serializer = new XMLSerializer();
+    const source = serializer.serializeToString(targetRef);
+    const blob = new Blob(
+      ['<?xml version="1.0" encoding="UTF-8"?>\n', source],
+      { type: 'image/svg+xml;charset=utf-8' }
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `purba-bharatiya-lagna-${useSwissExport ? 'swiss' : 'jpl'}-${chart.input.date}.svg`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportJson = () => {
+    if (!chart) return;
+    const useSwissExport =
+      activeWindow === 'swiss' || (activeWindow === 'compare' && !jplChart);
+    const blob = new Blob([JSON.stringify(chart, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `purba-bharatiya-lagna-${useSwissExport ? 'swiss' : 'jpl'}-${chart.input.date}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const activeAyanamsaMeta = AYANAMSA_OPTIONS.find((a) => a.id === form.ayanamsa);
+  const progressPlanetName =
+    progress.bodyId && progress.bodyId in BODY_LABELS
+      ? lang === 'or'
+        ? BODY_LABELS[progress.bodyId as BodyId].or
+        : BODY_LABELS[progress.bodyId as BodyId].en
+      : '';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F172A]">
+      {/* Strict 3-Zone Top Bar Contract */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-[1280px] mx-auto px-5 h-16 flex items-center justify-between gap-8">
+          <a
+            href="#chart-stage"
+            className="text-lg font-bold tracking-tight text-slate-900 font-display-odia whitespace-nowrap shrink-0"
+          >
+            {t.brand}
+          </a>
+
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+            <a
+              href="#chart-stage"
+              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+            >
+              {t.navChart}
+            </a>
+            <a
+              href="#positions"
+              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+            >
+              {t.navTable}
+            </a>
+            <a
+              href="#parameters"
+              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+            >
+              {t.navAstro}
+            </a>
+            <a
+              href="#methodology"
+              className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+            >
+              {t.navMethod}
+            </a>
+          </nav>
+
+          <button
+            type="button"
+            onClick={() => generateChart()}
+            disabled={isBusy}
+            className="px-4 py-2 text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+          >
+            {isBusy ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            <span>{isBusy ? t.generatingBtn : t.generateBtn}</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 py-8 space-y-10">
+        {/* Intro Heading & Interactive Display Controls Toolbar */}
+        <section className="flex flex-col gap-6 border-b border-slate-200 pb-6">
+          <div className="max-w-3xl">
+            <p className="text-xs font-medium text-slate-500">{t.eyebrow}</p>
+            <h1 className="mt-2 text-[clamp(1.65rem,3vw,2.35rem)] font-bold leading-tight text-slate-900 font-display-odia [text-wrap:balance]">
+              {t.heroTitle}
+            </h1>
+            <p className="mt-2 text-sm text-slate-600 max-w-2xl leading-relaxed">
+              {t.heroSubtitle}
+            </p>
+          </div>
+
+          {/* Workspace Display Controls Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              {/* Engine Window Switcher: NASA JPL / Swiss Ephemeris / Compare */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 whitespace-nowrap">
+                  {t.windowLabel}
+                </span>
+                <div
+                  role="group"
+                  aria-label={t.windowLabel}
+                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
+                >
+                  {([
+                    { id: 'swiss', label: t.windowSwiss },
+                    { id: 'jpl', label: t.windowJpl },
+                    { id: 'compare', label: t.windowCompare },
+                  ] as const).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleWindowSwitch(item.id)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        activeWindow === item.id
+                          ? 'bg-white text-[#C2410C] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Language Toggle: Odia / English */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 whitespace-nowrap">
+                  {t.langToggleLabel}
+                </span>
+                <div
+                  role="group"
+                  aria-label={t.langToggleLabel}
+                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setLang('or')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      lang === 'or'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    ଓଡ଼ିଆ
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLang('en')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      lang === 'en'
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+
+              {/* Numerals Toggle: Odia / Arabic */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 whitespace-nowrap">
+                  {t.digitToggleLabel}
+                </span>
+                <div
+                  role="group"
+                  aria-label={t.digitToggleLabel}
+                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setUseOdiaDigits(false)}
+                    className={`px-3 py-1.5 text-xs font-semibold font-data rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      !useOdiaDigits
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    123
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setUseOdiaDigits(true)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      useOdiaDigits
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    ୧୨୩
+                  </button>
+                </div>
+              </div>
+
+              {/* Rahu/Ketu Node Mode Toggle */}
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-slate-500 whitespace-nowrap">
+                  {t.nodeViewLabel}
+                </span>
+                <div
+                  role="group"
+                  aria-label={t.nodeViewLabel}
+                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
+                >
+                  {(['both', 'mean', 'true'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setNodeMode(mode)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        nodeMode === mode
+                          ? 'bg-white text-[#1E3A8A] shadow-xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      {mode === 'both'
+                        ? t.nodeBoth
+                        : mode === 'mean'
+                          ? t.nodeMean
+                          : t.nodeTrue}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* House Numbers Secondary Toggle */}
+              <button
+                type="button"
+                onClick={() => setShowHouseNumbers((v) => !v)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  showHouseNumbers
+                    ? 'bg-white border-slate-400 text-slate-900'
+                    : 'bg-transparent border-slate-300 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t.houseToggle}: {showHouseNumbers ? (lang === 'or' ? 'ଅଛି' : 'On') : (lang === 'or' ? 'ନାହିଁ' : 'Off')}
+              </button>
+            </div>
+
+            {/* Export Actions */}
+            {chart && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportSvg}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{t.exportSvg}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <FileJson className="w-3.5 h-3.5" />
+                  <span>{t.exportJson}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Asymmetric Split Console: Left Parameter Form + Right Dominant SVG Chart Stage */}
+        <section
+          id="chart-stage"
+          className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start"
+        >
+          {/* Left Parameter Column */}
+          <form
+            onSubmit={handleSubmit}
+            className="bg-white border border-slate-200 rounded-md p-5 space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-base font-semibold text-slate-900 font-display-odia">
+                {t.formHeading}
+              </h2>
+              <button
+                type="button"
+                onClick={handleUseNow}
+                className="text-xs font-medium text-[#C2410C] hover:text-[#9A3412] cursor-pointer whitespace-nowrap"
+              >
+                {t.nowBtn}
+              </button>
+            </div>
+
+            {/* Quick Location Presets */}
+            <div>
+              <span className="block text-xs font-medium text-slate-500 mb-2">
+                {t.cityPresetsLabel}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {CITY_PRESETS.map((city) => {
+                  const isActive =
+                    Math.abs(Number(form.lat) - city.lat) < 0.01 &&
+                    Math.abs(Number(form.lon) - city.lon) < 0.01;
+                  return (
+                    <button
+                      key={city.id}
+                      type="button"
+                      onClick={() =>
+                        handleCitySelect(city.lat, city.lon, city.tzOffsetHours)
+                      }
+                      className={`px-2.5 py-1 text-xs rounded border transition-colors cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'bg-orange-50 border-[#C2410C] text-[#9A3412] font-semibold'
+                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                      }`}
+                    >
+                      {lang === 'or' ? city.label.or : city.label.en}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Date & Time */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="input-date"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  {t.dateLabel}
+                </label>
+                <input
+                  id="input-date"
+                  type="date"
+                  value={form.date}
+                  onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
+                  required
+                  className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="input-time"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  {t.timeLabel}
+                </label>
+                <input
+                  id="input-time"
+                  type="time"
+                  step="1"
+                  value={form.time}
+                  onChange={(e) => setForm((p) => ({ ...p, time: e.target.value }))}
+                  required
+                  className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                />
+              </div>
+            </div>
+
+            {/* Timezone Offset */}
+            <div>
+              <label
+                htmlFor="input-tz"
+                className="block text-xs font-medium text-slate-700 mb-1"
+              >
+                {t.tzLabel}
+              </label>
+              <input
+                id="input-tz"
+                type="number"
+                step="0.25"
+                min="-14"
+                max="14"
+                value={form.tzOffsetHours}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, tzOffsetHours: e.target.value }))
+                }
+                required
+                className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+              />
+            </div>
+
+            {/* Latitude & Longitude */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="input-lat"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  {t.latLabel}
+                </label>
+                <input
+                  id="input-lat"
+                  type="number"
+                  step="0.0001"
+                  min="-90"
+                  max="90"
+                  value={form.lat}
+                  onChange={(e) => setForm((p) => ({ ...p, lat: e.target.value }))}
+                  required
+                  className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="input-lon"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  {t.lonLabel}
+                </label>
+                <input
+                  id="input-lon"
+                  type="number"
+                  step="0.0001"
+                  min="-180"
+                  max="180"
+                  value={form.lon}
+                  onChange={(e) => setForm((p) => ({ ...p, lon: e.target.value }))}
+                  required
+                  className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                />
+              </div>
+            </div>
+
+            {/* Ayanamsa Selector */}
+            <div>
+              <label
+                htmlFor="input-ayanamsa"
+                className="block text-xs font-medium text-slate-700 mb-1"
+              >
+                {t.ayanamsaLabel}
+              </label>
+              <select
+                id="input-ayanamsa"
+                value={form.ayanamsa}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, ayanamsa: e.target.value as AyanamsaId }))
+                }
+                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+              >
+                {AYANAMSA_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {lang === 'or' ? opt.or : opt.en}
+                  </option>
+                ))}
+              </select>
+              {activeAyanamsaMeta && (
+                <p className="mt-1 text-xs text-slate-500">
+                  {lang === 'or'
+                    ? activeAyanamsaMeta.descOr
+                    : activeAyanamsaMeta.descEn}
+                </p>
+              )}
+            </div>
+
+            {/* Biraja / Odia Panjika Calibration Slider */}
+            {form.ayanamsa === 'biraja_custom' && (
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="biraja-slider"
+                    className="text-xs font-semibold text-slate-800"
+                  >
+                    {t.customOffsetLabel}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((p) => ({ ...p, customOffsetArcmin: 0 }))
+                    }
+                    className="text-[11px] font-medium text-[#C2410C] cursor-pointer"
+                  >
+                    {t.resetOffset}
+                  </button>
+                </div>
+                <input
+                  id="biraja-slider"
+                  type="range"
+                  min="-120"
+                  max="120"
+                  step="0.5"
+                  value={form.customOffsetArcmin}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      customOffsetArcmin: Number(e.target.value),
+                    }))
+                  }
+                  className="w-full calibration-slider"
+                />
+                <div className="flex items-center justify-between text-xs font-data text-slate-700">
+                  <span>
+                    {d(
+                      `${form.customOffsetArcmin >= 0 ? '+' : ''}${form.customOffsetArcmin.toFixed(1)}′`
+                    )}
+                  </span>
+                  <span className="text-slate-500">
+                    ({d((form.customOffsetArcmin / 60).toFixed(4))}°)
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  {t.customOffsetHint}
+                </p>
+              </div>
+            )}
+
+            {/* Nodes & Offline Fallback Controls */}
+            <div className="space-y-2.5 pt-1 border-t border-slate-100">
+              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.includeNodes}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, includeNodes: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-[#C2410C] rounded"
+                />
+                <span>{t.includeNodesLabel}</span>
+              </label>
+
+              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.forceOffline}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, forceOffline: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-[#C2410C] rounded"
+                />
+                <span>{t.forceOfflineLabel}</span>
+              </label>
+            </div>
+
+            {/* Error Notice */}
+            {errorMsg && (
+              <div
+                role="alert"
+                className="p-3 text-xs text-red-800 bg-red-50 border border-red-200 rounded-md flex items-start gap-2"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isBusy}
+              className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors cursor-pointer flex items-center justify-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+            >
+              {isBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : null}
+              <span>{isBusy ? t.generatingBtn : t.generateBtn}</span>
+            </button>
+
+            {/* Step-by-Step Live Progress Indicator */}
+            {progress.active && (
+              <div
+                aria-live="polite"
+                className="border border-slate-200 bg-slate-50 rounded-md p-3 space-y-2 text-xs"
+              >
+                <div className="flex items-center justify-between text-slate-700">
+                  <span
+                    className={
+                      progress.stage === 'fetching' ? 'font-semibold text-[#C2410C]' : ''
+                    }
+                  >
+                    1. {t.stepFetching}
+                  </span>
+                  {progress.stage === 'fetching' && progress.total && (
+                    <span className="font-data text-slate-500">
+                      {d(`${progress.index ?? 0}/${progress.total}`)}
+                    </span>
+                  )}
+                </div>
+                {progress.stage === 'fetching' && progressPlanetName && (
+                  <p className="text-[11px] text-slate-500 pl-3 font-data">
+                    {progressPlanetName} ({progress.jplId})
+                    {progress.status ? ` · ${progress.status}` : ''}
+                  </p>
+                )}
+                <div
+                  className={
+                    progress.stage === 'ayanamsa'
+                      ? 'font-semibold text-[#C2410C]'
+                      : 'text-slate-500'
+                  }
+                >
+                  2. {t.stepAyanamsa}
+                </div>
+                <div
+                  className={
+                    progress.stage === 'rendering'
+                      ? 'font-semibold text-[#C2410C]'
+                      : 'text-slate-500'
+                  }
+                >
+                  3. {t.stepRendering}
+                </div>
+              </div>
+            )}
+          </form>
+
+          {/* Right Dominant Chart Stage */}
+          <div className="flex flex-col items-center w-full space-y-4">
+            {activeWindow === 'compare' ? (
+              <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="w-full max-w-[600px] px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-800 flex items-center justify-between">
+                    <span>{t.windowJpl}</span>
+                    {jplChart ? (
+                      <span className="text-[11px] font-normal text-slate-500 font-data">
+                        {d(formatDms(jplChart.ayanamsaTotalDeg))}
+                      </span>
+                    ) : jplUnavailable ? (
+                      <span className="text-[11px] font-medium text-amber-700">
+                        {lang === 'or' ? 'ତଥ୍ୟ ନାହିଁ' : 'No Data'}
+                      </span>
+                    ) : null}
+                  </div>
+                  {jplChart ? (
+                    <PurbaBharatiyaChart
+                      chart={jplChart}
+                      lang={lang}
+                      useOdiaDigits={useOdiaDigits}
+                      showHouseNumbers={showHouseNumbers}
+                      nodeMode={nodeMode}
+                      selectedBodyId={selectedBodyId}
+                      onSelectBody={setSelectedBodyId}
+                      svgRef={svgRef}
+                    />
+                  ) : jplUnavailable && !progress.active ? (
+                    <div className="w-full max-w-[600px] aspect-square bg-white border border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center p-8 text-center gap-3">
+                      <CloudOff className="w-8 h-8 text-slate-400" />
+                      <h3 className="text-sm font-semibold text-slate-900">
+                        {t.jplNoDataTitle}
+                      </h3>
+                      <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+                        {t.jplNoDataBody}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => generateChart(form, 'jpl')}
+                        className="mt-1 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md cursor-pointer"
+                      >
+                        {t.jplNoDataRetryBtn}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500 gap-2">
+                      {progress.active && <Loader2 className="w-4 h-4 animate-spin text-[#C2410C]" />}
+                      <span>{progress.active ? `${t.stepFetching}...` : t.emptyChart}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col items-center space-y-2">
+                  <div className="w-full max-w-[600px] px-3 py-2 bg-white border border-slate-200 rounded-md text-xs font-semibold text-slate-800 flex items-center justify-between">
+                    <span>{t.windowSwiss}</span>
+                    {swissChart ? (
+                      <span className="text-[11px] font-normal text-slate-500 font-data">
+                        {d(formatDms(swissChart.ayanamsaTotalDeg))}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-normal text-slate-500">
+                        {t.staticTag}
+                      </span>
+                    )}
+                  </div>
+                  {swissChart ? (
+                    <PurbaBharatiyaChart
+                      chart={swissChart}
+                      lang={lang}
+                      useOdiaDigits={useOdiaDigits}
+                      showHouseNumbers={showHouseNumbers}
+                      nodeMode={nodeMode}
+                      selectedBodyId={selectedBodyId}
+                      onSelectBody={setSelectedBodyId}
+                      svgRef={swissSvgRef}
+                    />
+                  ) : (
+                    <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-200 rounded-md flex items-center justify-center text-xs text-slate-500 gap-2">
+                      {swissLoading && <Loader2 className="w-4 h-4 animate-spin text-[#C2410C]" />}
+                      <span>{swissLoading ? t.swissComputing : t.emptyChart}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Explicit Honest Source Banner */}
+                {chart && (
+                  <div
+                    className={`w-full max-w-[600px] px-4 py-2.5 rounded-md border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                      chart.ephemerisSource === 'fallback-offline'
+                        ? 'bg-amber-50 border-amber-300 text-amber-900'
+                        : chart.ephemerisSource === 'jpl-horizons-mixed' ||
+                            chart.ephemerisSource === 'swisseph-moseph'
+                          ? 'bg-amber-50/70 border-amber-200 text-amber-900'
+                          : 'bg-white border-slate-200 text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-medium">
+                      {chart.ephemerisSource === 'fallback-offline' ||
+                      chart.ephemerisSource === 'jpl-horizons-mixed' ||
+                      chart.ephemerisSource === 'swisseph-moseph' ? (
+                        <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
+                      )}
+                      <span>
+                        {chart.ephemerisSource === 'fallback-offline'
+                          ? t.sourceFallback
+                          : chart.ephemerisSource === 'jpl-horizons-mixed'
+                            ? t.sourceMixed
+                            : chart.ephemerisSource === 'swisseph'
+                              ? t.sourceSwissVerified
+                              : chart.ephemerisSource === 'swisseph-moseph'
+                                ? t.sourceSwissMoseph
+                                : t.sourceVerified}
+                      </span>
+                    </div>
+                    {activeWindow === 'jpl' ? (
+                      <span className="font-data text-[11px] text-slate-500">
+                        {t.cacheInfo}: {d(chart.cacheStats.hits)}/{d(chart.bodies.length)}
+                      </span>
+                    ) : (
+                      <span className="font-data text-[11px] text-slate-500">
+                        {t.staticTag}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Polar Warning Banner */}
+                {chart?.polarWarning && (
+                  <div className="w-full max-w-[600px] px-4 py-2 rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>{t.polarWarning}</span>
+                  </div>
+                )}
+
+                {/* Main SVG Chart OR Honest NASA JPL No-Data State */}
+                {chart ? (
+                  <PurbaBharatiyaChart
+                    chart={chart}
+                    lang={lang}
+                    useOdiaDigits={useOdiaDigits}
+                    showHouseNumbers={showHouseNumbers}
+                    nodeMode={nodeMode}
+                    selectedBodyId={selectedBodyId}
+                    onSelectBody={setSelectedBodyId}
+                    svgRef={activeWindow === 'swiss' ? swissSvgRef : svgRef}
+                  />
+                ) : activeWindow === 'jpl' && jplUnavailable && !progress.active ? (
+                  <div className="w-full max-w-[600px] aspect-square bg-white border border-dashed border-slate-300 rounded-md flex flex-col items-center justify-center p-8 text-center gap-4">
+                    <CloudOff className="w-10 h-10 text-slate-400" />
+                    <div className="space-y-2 max-w-sm">
+                      <h3 className="text-base font-semibold text-slate-900 font-display-odia">
+                        {t.jplNoDataTitle}
+                      </h3>
+                      <p className="text-sm text-slate-600 leading-relaxed">
+                        {t.jplNoDataBody}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleWindowSwitch('swiss')}
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-md transition-colors cursor-pointer"
+                      >
+                        {t.jplNoDataSwitchBtn}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => generateChart(form, 'jpl')}
+                        className="px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors cursor-pointer"
+                      >
+                        {t.jplNoDataRetryBtn}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="w-full max-w-[600px] aspect-square bg-white border border-slate-200 rounded-md flex flex-col items-center justify-center p-8 text-center text-sm text-slate-500 gap-3">
+                    {isBusy ? (
+                      <>
+                        <Loader2 className="w-6 h-6 animate-spin text-[#C2410C]" />
+                        <span>
+                          {activeWindow === 'swiss' ? t.swissComputing : `${t.stepFetching}...`}
+                        </span>
+                      </>
+                    ) : (
+                      <span>{t.emptyChart}</span>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* Full-Width Astronomical Reference Summary Strip */}
+        {chart && (
+          <section id="parameters" className="w-full">
+            <h2 className="text-lg font-semibold text-slate-900 font-display-odia mb-3">
+              {t.astroSummaryTitle}
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-slate-200 border border-slate-200 rounded-md overflow-hidden">
+              <div className="bg-white p-4">
+                <div className="text-[11px] text-slate-500">{t.lblLagnaRashi}</div>
+                <div className="mt-1 text-base font-semibold text-[#C2410C]">
+                  {lang === 'or'
+                    ? RASHIS[chart.lagna.rashiIndex].or
+                    : RASHIS[chart.lagna.rashiIndex].en.split(' ')[0]}
+                </div>
+                <div className="text-xs font-data text-slate-600">
+                  {d(formatDms(chart.lagna.degInSign))}
+                </div>
+              </div>
+
+              <div className="bg-white p-4">
+                <div className="text-[11px] text-slate-500">{t.lblUtc}</div>
+                <div className="mt-1 text-xs font-semibold font-data text-slate-900 break-all">
+                  {d(chart.utcIso.replace('T', ' ').slice(0, 19))}Z
+                </div>
+              </div>
+
+              <div className="bg-white p-4">
+                <div className="text-[11px] text-slate-500">{t.lblJd}</div>
+                <div className="mt-1 text-sm font-semibold font-data text-slate-900">
+                  {d(chart.julianDayUT.toFixed(6))}
+                </div>
+              </div>
+
+              <div className="bg-white p-4">
+                <div className="text-[11px] text-slate-500">{t.lblSiderealTime}</div>
+                <div className="mt-1 text-xs font-semibold font-data text-slate-900">
+                  {d(`${chart.gmstDeg.toFixed(3)}°`)} / {d(`${chart.lstDeg.toFixed(3)}°`)}
+                </div>
+              </div>
+
+              <div className="bg-white p-4">
+                <div className="text-[11px] text-slate-500">{t.lblObliquity}</div>
+                <div className="mt-1 text-sm font-semibold font-data text-slate-900">
+                  {d(formatDms(chart.trueObliquityDeg))}
+                </div>
+              </div>
+
+              <div className="bg-white p-4">
+                <div className="text-[11px] text-slate-500">{t.lblAyanamsa}</div>
+                <div className="mt-1 text-sm font-semibold font-data text-slate-900">
+                  {d(formatDms(chart.ayanamsaTotalDeg))}
+                </div>
+                {chart.customOffsetDeg !== 0 && (
+                  <div className="text-[11px] font-data text-slate-500">
+                    Δ {d(`${(chart.customOffsetDeg * 60 >= 0 ? '+' : '')}${(chart.customOffsetDeg * 60).toFixed(1)}′`)}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Side-by-side Arcsecond Comparison Table in Compare Mode */}
+        {activeWindow === 'compare' && jplChart && swissChart && (
+          <ComparisonPanel
+            jplChart={jplChart}
+            swissChart={swissChart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+          />
+        )}
+
+        {/* Data Table showing Lagna, 7 Grahas, AND both Mean/True Rahu & Ketu */}
+        {chart && activeWindow !== 'compare' && (
+          <DataTable
+            chart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+            nodeMode={nodeMode}
+            selectedBodyId={selectedBodyId}
+            onSelectBody={setSelectedBodyId}
+          />
+        )}
+
+        {/* Methodology & Biraja Panjika Note */}
+        <section
+          id="methodology"
+          className="border-t border-slate-200 pt-8"
+        >
+          <h2 className="text-lg font-semibold text-slate-900 font-display-odia mb-4">
+            {t.methodTitle}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-slate-600 leading-relaxed">
+            <p>{t.methodNote1}</p>
+            <p>{t.methodNote2}</p>
+            <p>{t.methodNote3}</p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white mt-8">
+        <div className="max-w-[1280px] mx-auto px-5 py-5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>{t.footerText}</span>
+          <span>
+            {lang === 'or' ? 'ଓଡ଼ିଆ ଓ English' : 'Odia & English'} ·{' '}
+            {useOdiaDigits ? '୧୨୩' : '123'}
+          </span>
+        </div>
+      </footer>
+    </div>
+  );
+}
