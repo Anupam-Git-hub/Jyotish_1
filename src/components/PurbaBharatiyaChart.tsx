@@ -233,12 +233,293 @@ const CHAMBERS: ReadonlyArray<ChamberGeometry> = [
   },
 ];
 
+/**
+ * Compact-center open-frame geometry for Janma Patrika (inner square 128x128, lines at 236 & 364).
+ * Gives outer Rashi chambers extra breathing room while keeping the center box traditionally small.
+ */
+const OPEN_B1 = 236;
+const OPEN_B2 = 600 - OPEN_B1; // 364
+
+const OPEN_FRAME_CHAMBERS: ReadonlyArray<ChamberGeometry> = [
+  // 0: Mesha (top-center narrow tall rect: x 236..364, y 0..236)
+  {
+    rashiIndex: 0,
+    kind: 'rect',
+    points: `${OPEN_B1},0 ${OPEN_B2},0 ${OPEN_B2},${OPEN_B1} ${OPEN_B1},${OPEN_B1}`,
+    cx: 300,
+    cy: 146,
+    dirX: 0,
+    dirY: 0,
+    labelX: 300,
+    labelY: 28,
+    houseX: OPEN_B1 + 22,
+    houseY: 54,
+    lagnaBadgeX: OPEN_B2 - 26,
+    lagnaBadgeY: 54,
+  },
+  // 1: Vrisha (top-left, upper-right triangle)
+  {
+    rashiIndex: 1,
+    kind: 'tri',
+    points: `0,0 ${OPEN_B1},0 ${OPEN_B1},${OPEN_B1}`,
+    cx: OPEN_B1,
+    cy: 0,
+    dirX: -1,
+    dirY: 1,
+    labelX: OPEN_B1 - 102,
+    labelY: 26,
+    houseX: OPEN_B1 - 24,
+    houseY: OPEN_B1 - 62,
+    lagnaBadgeX: OPEN_B1 - 34,
+    lagnaBadgeY: 26,
+  },
+  // 2: Mithuna (top-left, lower-left triangle)
+  {
+    rashiIndex: 2,
+    kind: 'tri',
+    points: `0,0 ${OPEN_B1},${OPEN_B1} 0,${OPEN_B1}`,
+    cx: 0,
+    cy: OPEN_B1,
+    dirX: 1,
+    dirY: -1,
+    labelX: 102,
+    labelY: OPEN_B1 - 26,
+    houseX: 24,
+    houseY: 62,
+    lagnaBadgeX: 34,
+    lagnaBadgeY: OPEN_B1 - 26,
+  },
+  // 3: Karkata (middle-left wide rect: x 0..236, y 236..364)
+  {
+    rashiIndex: 3,
+    kind: 'rect',
+    points: `0,${OPEN_B1} ${OPEN_B1},${OPEN_B1} ${OPEN_B1},${OPEN_B2} 0,${OPEN_B2}`,
+    cx: OPEN_B1 / 2,
+    cy: 318,
+    dirX: 0,
+    dirY: 0,
+    labelX: OPEN_B1 / 2,
+    labelY: OPEN_B1 + 26,
+    houseX: 24,
+    houseY: OPEN_B1 + 26,
+    lagnaBadgeX: OPEN_B1 - 30,
+    lagnaBadgeY: OPEN_B1 + 26,
+  },
+  // 4: Simha (bottom-left, upper-left triangle)
+  {
+    rashiIndex: 4,
+    kind: 'tri',
+    points: `0,${OPEN_B2} ${OPEN_B1},${OPEN_B2} 0,600`,
+    cx: 0,
+    cy: OPEN_B2,
+    dirX: 1,
+    dirY: 1,
+    labelX: 102,
+    labelY: OPEN_B2 + 26,
+    houseX: 24,
+    houseY: 600 - 62,
+    lagnaBadgeX: 34,
+    lagnaBadgeY: OPEN_B2 + 26,
+  },
+  // 5: Kanya (bottom-left, lower-right triangle)
+  {
+    rashiIndex: 5,
+    kind: 'tri',
+    points: `${OPEN_B1},${OPEN_B2} ${OPEN_B1},600 0,600`,
+    cx: OPEN_B1,
+    cy: 600,
+    dirX: -1,
+    dirY: -1,
+    labelX: OPEN_B1 - 102,
+    labelY: 574,
+    houseX: OPEN_B1 - 24,
+    houseY: OPEN_B2 + 62,
+    lagnaBadgeX: OPEN_B1 - 34,
+    lagnaBadgeY: 574,
+  },
+  // 6: Tula (bottom-center narrow tall rect: x 236..364, y 364..600)
+  {
+    rashiIndex: 6,
+    kind: 'rect',
+    points: `${OPEN_B1},${OPEN_B2} ${OPEN_B2},${OPEN_B2} ${OPEN_B2},600 ${OPEN_B1},600`,
+    cx: 300,
+    cy: OPEN_B2 + 146,
+    dirX: 0,
+    dirY: 0,
+    labelX: 300,
+    labelY: OPEN_B2 + 28,
+    houseX: OPEN_B1 + 22,
+    houseY: OPEN_B2 + 54,
+    lagnaBadgeX: OPEN_B2 - 26,
+    lagnaBadgeY: OPEN_B2 + 54,
+  },
+  // 7: Vrischika (bottom-right, lower-left triangle)
+  {
+    rashiIndex: 7,
+    kind: 'tri',
+    points: `${OPEN_B2},${OPEN_B2} 600,600 ${OPEN_B2},600`,
+    cx: OPEN_B2,
+    cy: 600,
+    dirX: 1,
+    dirY: -1,
+    labelX: OPEN_B2 + 102,
+    labelY: 574,
+    houseX: OPEN_B2 + 24,
+    houseY: OPEN_B2 + 62,
+    lagnaBadgeX: OPEN_B2 + 34,
+    lagnaBadgeY: 574,
+  },
+  // 8: Dhanu (bottom-right, upper-right triangle)
+  {
+    rashiIndex: 8,
+    kind: 'tri',
+    points: `${OPEN_B2},${OPEN_B2} 600,${OPEN_B2} 600,600`,
+    cx: 600,
+    cy: OPEN_B2,
+    dirX: -1,
+    dirY: 1,
+    labelX: 498,
+    labelY: OPEN_B2 + 26,
+    houseX: 576,
+    houseY: 600 - 62,
+    lagnaBadgeX: 566,
+    lagnaBadgeY: OPEN_B2 + 26,
+  },
+  // 9: Makara (middle-right wide rect: x 364..600, y 236..364)
+  {
+    rashiIndex: 9,
+    kind: 'rect',
+    points: `${OPEN_B2},${OPEN_B1} 600,${OPEN_B1} 600,${OPEN_B2} ${OPEN_B2},${OPEN_B2}`,
+    cx: OPEN_B2 + OPEN_B1 / 2,
+    cy: 318,
+    dirX: 0,
+    dirY: 0,
+    labelX: OPEN_B2 + OPEN_B1 / 2,
+    labelY: OPEN_B1 + 26,
+    houseX: OPEN_B2 + 24,
+    houseY: OPEN_B1 + 26,
+    lagnaBadgeX: 570,
+    lagnaBadgeY: OPEN_B1 + 26,
+  },
+  // 10: Kumbha (top-right, lower-right triangle)
+  {
+    rashiIndex: 10,
+    kind: 'tri',
+    points: `600,0 600,${OPEN_B1} ${OPEN_B2},${OPEN_B1}`,
+    cx: 600,
+    cy: OPEN_B1,
+    dirX: -1,
+    dirY: -1,
+    labelX: 498,
+    labelY: OPEN_B1 - 26,
+    houseX: 576,
+    houseY: 62,
+    lagnaBadgeX: 566,
+    lagnaBadgeY: OPEN_B1 - 26,
+  },
+  // 11: Meena (top-right, upper-left triangle)
+  {
+    rashiIndex: 11,
+    kind: 'tri',
+    points: `${OPEN_B2},0 600,0 ${OPEN_B2},${OPEN_B1}`,
+    cx: OPEN_B2,
+    cy: 0,
+    dirX: 1,
+    dirY: 1,
+    labelX: OPEN_B2 + 102,
+    labelY: 26,
+    houseX: OPEN_B2 + 24,
+    houseY: OPEN_B1 - 62,
+    lagnaBadgeX: OPEN_B2 + 34,
+    lagnaBadgeY: 26,
+  },
+];
+
 interface SlotLayout {
   x: number;
   y: number;
   pillW: number;
   pillH: number;
   fontSize: number;
+}
+
+function getOpenFrameSlotLayout(
+  ch: ChamberGeometry,
+  count: number,
+  idx: number
+): SlotLayout {
+  if (ch.kind === 'rect') {
+    const isNarrowVertical = ch.rashiIndex === 0 || ch.rashiIndex === 6;
+    if (isNarrowVertical) {
+      // 128px wide x ~158px vertical zone: keep single clean centered column
+      const step = count <= 2 ? 36 : count === 3 ? 32 : count === 4 ? 28 : 23;
+      const fontSize = count <= 2 ? 20 : count === 3 ? 18.5 : count === 4 ? 17 : 15;
+      const y = ch.cy + (idx - (count - 1) / 2) * step;
+      return { x: ch.cx, y, pillW: 116, pillH: 26, fontSize };
+    }
+    // 236px wide x ~82px vertical zone (Karkata / Makara)
+    if (count <= 2) {
+      const step = 31;
+      const y = ch.cy + (idx - (count - 1) / 2) * step;
+      return { x: ch.cx, y, pillW: 136, pillH: 26, fontSize: 19 };
+    }
+    const cols = 2;
+    const rows = Math.ceil(count / cols);
+    const row = Math.floor(idx / cols);
+    const col = idx % cols;
+    const itemsInRow = row === rows - 1 ? count - row * cols : cols;
+    const colStep = 108;
+    const rowStep = count <= 4 ? 29 : 23;
+    const fontSize = count <= 4 ? 16.5 : 14.5;
+    return {
+      x: ch.cx + (col - (itemsInRow - 1) / 2) * colStep,
+      y: ch.cy + (row - (rows - 1) / 2) * rowStep,
+      pillW: 98,
+      pillH: 24,
+      fontSize,
+    };
+  }
+
+  // Spacious 236x236 right-triangle local coordinates (u, v from right angle, u + v < 236)
+  const toWorld = (u: number, v: number) => ({
+    x: ch.cx + ch.dirX * u,
+    y: ch.cy + ch.dirY * v,
+  });
+
+  if (count === 1) {
+    const p = toWorld(76, 82);
+    return { x: p.x, y: p.y, pillW: 116, pillH: 28, fontSize: 19.5 };
+  }
+  if (count === 2) {
+    const slots = [
+      { u: 80, v: 68, fontSize: 18 },
+      { u: 66, v: 103, fontSize: 17 },
+    ];
+    const s = slots[idx];
+    const p = toWorld(s.u, s.v);
+    return { x: p.x, y: p.y, pillW: 104, pillH: 25, fontSize: s.fontSize };
+  }
+  if (count === 3) {
+    const slots = [
+      { u: 80, v: 62, fontSize: 16.5 },
+      { u: 66, v: 93, fontSize: 16 },
+      { u: 52, v: 124, fontSize: 15 },
+    ];
+    const s = slots[idx];
+    const p = toWorld(s.u, s.v);
+    return { x: p.x, y: p.y, pillW: 94, pillH: 23, fontSize: s.fontSize };
+  }
+  const slots = [
+    { u: 44, v: 58, fontSize: 14.5 },
+    { u: 120, v: 58, fontSize: 14.5 },
+    { u: 64, v: 90, fontSize: 14.5 },
+    { u: 48, v: 120, fontSize: 14 },
+    { u: 102, v: 90, fontSize: 13.5 },
+    { u: 38, v: 150, fontSize: 13 },
+  ];
+  const s = slots[Math.min(idx, slots.length - 1)];
+  const p = toWorld(s.u, s.v);
+  return { x: p.x, y: p.y, pillW: 78, pillH: 21, fontSize: s.fontSize };
 }
 
 /**
@@ -444,7 +725,14 @@ export function PurbaBharatiyaChart({
   const moonCenterText = moonBody
     ? d(`${moonBody.nakshatraIndex + 1}/${moonBody.rashiIndex + 1}`)
     : '';
-  const centerFontSize = moonCenterText.length >= 5 ? 52 : 58;
+  const centerFontSize = openFrame
+    ? moonCenterText.length >= 5
+      ? 39
+      : 44
+    : moonCenterText.length >= 5
+      ? 52
+      : 58;
+  const activeChambers = openFrame ? OPEN_FRAME_CHAMBERS : CHAMBERS;
 
   const lagnaRashiIndex = chart.lagna.rashiIndex;
   const lagnaRashiName =
@@ -479,7 +767,7 @@ export function PurbaBharatiyaChart({
           onClick={() => onSelectBody(null)}
         >
           <defs>
-            {CHAMBERS.map((ch) => (
+            {activeChambers.map((ch) => (
               <clipPath key={ch.rashiIndex} id={`chamber-clip-${ch.rashiIndex}`}>
                 <polygon points={ch.points} />
               </clipPath>
@@ -490,7 +778,7 @@ export function PurbaBharatiyaChart({
           {!openFrame && <rect x="0" y="0" width="600" height="600" fill="#FFFFFF" />}
 
           {/* 12 Fixed-Sign Chambers */}
-          {CHAMBERS.map((ch) => {
+          {activeChambers.map((ch) => {
             const isLagna = ch.rashiIndex === lagnaRashiIndex;
             const houseNum = ((ch.rashiIndex - lagnaRashiIndex + 12) % 12) + 1;
             const rashi = RASHIS[ch.rashiIndex];
@@ -500,7 +788,7 @@ export function PurbaBharatiyaChart({
             // Shift triangle Rashi label slightly away from the right-angle corner when Lagna badge sits there
             const labelX =
               ch.kind === 'tri' && isLagna
-                ? ch.cx + ch.dirX * 102
+                ? ch.cx + ch.dirX * (openFrame ? 124 : 102)
                 : ch.labelX;
 
             return (
@@ -532,7 +820,15 @@ export function PurbaBharatiyaChart({
                     y={ch.labelY}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={ch.kind === 'rect' ? 17 : 14.5}
+                    fontSize={
+                      openFrame
+                        ? ch.kind === 'rect'
+                          ? 19
+                          : 17
+                        : ch.kind === 'rect'
+                          ? 17
+                          : 14.5
+                    }
                     fontWeight="700"
                     fill={isLagna ? '#9A3412' : '#334155'}
                   >
@@ -546,7 +842,15 @@ export function PurbaBharatiyaChart({
                       y={ch.houseY}
                       textAnchor="middle"
                       dominantBaseline="central"
-                      fontSize={ch.kind === 'rect' ? 14.5 : 13.5}
+                      fontSize={
+                        openFrame
+                          ? ch.kind === 'rect'
+                            ? 15
+                            : 14.5
+                          : ch.kind === 'rect'
+                            ? 14.5
+                            : 13.5
+                      }
                       fontWeight="600"
                       fill="#64748B"
                     >
@@ -562,13 +866,21 @@ export function PurbaBharatiyaChart({
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontSize={
-                        ch.kind === 'rect'
-                          ? lang === 'or'
-                            ? 14
-                            : 13
-                          : lang === 'or'
-                            ? 12.5
-                            : 11.5
+                        openFrame
+                          ? ch.kind === 'rect'
+                            ? lang === 'or'
+                              ? 15.5
+                              : 14
+                            : lang === 'or'
+                              ? 14.5
+                              : 13
+                          : ch.kind === 'rect'
+                            ? lang === 'or'
+                              ? 14
+                              : 13
+                            : lang === 'or'
+                              ? 12.5
+                              : 11.5
                       }
                       fontWeight="700"
                       fill="#C2410C"
@@ -579,8 +891,10 @@ export function PurbaBharatiyaChart({
 
                   {/* Planetary occupants */}
                   {occupants.map((body, idx) => {
-                    const slot = getSlotLayout(ch, occupants.length, idx);
-                    const isSelected = selectedBodyId === body.id;
+                    const slot = openFrame
+                      ? getOpenFrameSlotLayout(ch, occupants.length, idx)
+                      : getSlotLayout(ch, occupants.length, idx);
+                    const isSelected = !openFrame && selectedBodyId === body.id;
                     const lbl = BODY_LABELS[body.id];
                     const degInt = String(Math.floor(body.degInSign)).padStart(2, '0');
                     const degText = `${d(degInt)}°`;
@@ -589,50 +903,56 @@ export function PurbaBharatiyaChart({
                       <g
                         key={body.id}
                         transform={`translate(${slot.x}, ${slot.y})`}
-                        className="cursor-pointer"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectBody(isSelected ? null : body.id);
-                        }}
-                        onMouseEnter={() => onSelectBody(body.id)}
+                        className={openFrame ? undefined : 'cursor-pointer'}
+                        onClick={
+                          openFrame
+                            ? undefined
+                            : (e) => {
+                                e.stopPropagation();
+                                onSelectBody(selectedBodyId === body.id ? null : body.id);
+                              }
+                        }
+                        onMouseEnter={openFrame ? undefined : () => onSelectBody(body.id)}
                       >
                         <title>
                           {`${lang === 'or' ? lbl.or : lbl.en} — ${formatDms(body.degInSign)} ${rashiText}`}
                         </title>
-                        <rect
-                          x={-slot.pillW / 2}
-                          y={-slot.pillH / 2}
-                          width={slot.pillW}
-                          height={slot.pillH}
-                          rx="4"
-                          fill={
-                            isSelected
-                              ? body.category === 'ascendant'
-                                ? '#C2410C'
-                                : body.nodeKind === 'true'
-                                  ? '#1E3A8A'
-                                  : '#0F172A'
-                              : body.category === 'ascendant'
-                                ? '#FFEDD5'
-                                : body.nodeKind === 'true'
-                                  ? '#EFF6FF'
-                                  : body.nodeKind === 'mean'
-                                    ? '#F1F5F9'
-                                    : 'transparent'
-                          }
-                          stroke={
-                            isSelected
-                              ? 'none'
-                              : body.category === 'ascendant'
-                                ? '#FDBA74'
-                                : body.nodeKind === 'true'
-                                  ? '#BFDBFE'
-                                  : body.nodeKind === 'mean'
-                                    ? '#CBD5E1'
-                                    : 'transparent'
-                          }
-                          strokeWidth="1"
-                        />
+                        {!openFrame && (
+                          <rect
+                            x={-slot.pillW / 2}
+                            y={-slot.pillH / 2}
+                            width={slot.pillW}
+                            height={slot.pillH}
+                            rx="4"
+                            fill={
+                              isSelected
+                                ? body.category === 'ascendant'
+                                  ? '#C2410C'
+                                  : body.nodeKind === 'true'
+                                    ? '#1E3A8A'
+                                    : '#0F172A'
+                                : body.category === 'ascendant'
+                                  ? '#FFEDD5'
+                                  : body.nodeKind === 'true'
+                                    ? '#EFF6FF'
+                                    : body.nodeKind === 'mean'
+                                      ? '#F1F5F9'
+                                      : 'transparent'
+                            }
+                            stroke={
+                              isSelected
+                                ? 'none'
+                                : body.category === 'ascendant'
+                                  ? '#FDBA74'
+                                  : body.nodeKind === 'true'
+                                    ? '#BFDBFE'
+                                    : body.nodeKind === 'mean'
+                                      ? '#CBD5E1'
+                                      : 'transparent'
+                            }
+                            strokeWidth="1"
+                          />
+                        )}
                         <text
                           x="0"
                           y="0"
@@ -665,19 +985,47 @@ export function PurbaBharatiyaChart({
             />
           )}
 
-          {/* Horizontal & Vertical 3x3 grid lines */}
-          <line x1="200" y1="0" x2="200" y2="600" stroke="#334155" strokeWidth="1.75" />
-          <line x1="400" y1="0" x2="400" y2="600" stroke="#334155" strokeWidth="1.75" />
-          <line x1="0" y1="200" x2="600" y2="200" stroke="#334155" strokeWidth="1.75" />
-          <line x1="0" y1="400" x2="600" y2="400" stroke="#334155" strokeWidth="1.75" />
+          {/* Horizontal & Vertical grid lines (compact 128x128 center in openFrame mode) */}
+          <line
+            x1={openFrame ? OPEN_B1 : 200}
+            y1="0"
+            x2={openFrame ? OPEN_B1 : 200}
+            y2="600"
+            stroke="#334155"
+            strokeWidth={openFrame ? 1.9 : 1.75}
+          />
+          <line
+            x1={openFrame ? OPEN_B2 : 400}
+            y1="0"
+            x2={openFrame ? OPEN_B2 : 400}
+            y2="600"
+            stroke="#334155"
+            strokeWidth={openFrame ? 1.9 : 1.75}
+          />
+          <line
+            x1="0"
+            y1={openFrame ? OPEN_B1 : 200}
+            x2="600"
+            y2={openFrame ? OPEN_B1 : 200}
+            stroke="#334155"
+            strokeWidth={openFrame ? 1.9 : 1.75}
+          />
+          <line
+            x1="0"
+            y1={openFrame ? OPEN_B2 : 400}
+            x2="600"
+            y2={openFrame ? OPEN_B2 : 400}
+            stroke="#334155"
+            strokeWidth={openFrame ? 1.9 : 1.75}
+          />
 
           {/* Oblique corner diagonals (always retained in openFrame mode) */}
           {openFrame && (
             <>
-              <line x1="0" y1="0" x2="200" y2="200" stroke="#334155" strokeWidth="1.75" />
-              <line x1="600" y1="0" x2="400" y2="200" stroke="#334155" strokeWidth="1.75" />
-              <line x1="0" y1="600" x2="200" y2="400" stroke="#334155" strokeWidth="1.75" />
-              <line x1="600" y1="600" x2="400" y2="400" stroke="#334155" strokeWidth="1.75" />
+              <line x1="0" y1="0" x2={OPEN_B1} y2={OPEN_B1} stroke="#334155" strokeWidth="1.9" />
+              <line x1="600" y1="0" x2={OPEN_B2} y2={OPEN_B1} stroke="#334155" strokeWidth="1.9" />
+              <line x1="0" y1="600" x2={OPEN_B1} y2={OPEN_B2} stroke="#334155" strokeWidth="1.9" />
+              <line x1="600" y1="600" x2={OPEN_B2} y2={OPEN_B2} stroke="#334155" strokeWidth="1.9" />
             </>
           )}
 

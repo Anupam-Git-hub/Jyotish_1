@@ -432,7 +432,7 @@ export default function App() {
       : '';
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col bg-[#F6F7F9] text-[#0F172A] print:min-h-0 print:block print:bg-white">
       <NavDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}

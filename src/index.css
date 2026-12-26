@@ -103,6 +103,9 @@ input[type="range"].calibration-slider::-moz-range-thumb {
     background: #ffffff !important;
     margin: 0 !important;
     padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -116,6 +119,12 @@ input[type="range"].calibration-slider::-moz-range-thumb {
     padding: 0 !important;
     margin: 0 !important;
     max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .patrika-print-root > * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
   }
 
   .patrika-sheet-frame {
@@ -123,11 +132,14 @@ input[type="range"].calibration-slider::-moz-range-thumb {
     border-radius: 0 !important;
     width: 202mm !important;
     max-width: 202mm !important;
-    height: 288mm !important;
-    max-height: 288mm !important;
+    height: 287mm !important;
+    max-height: 287mm !important;
     aspect-ratio: auto !important;
     margin: 0 auto !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    overflow: hidden !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 }

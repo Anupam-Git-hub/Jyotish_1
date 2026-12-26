@@ -385,7 +385,7 @@ export function PersonPatrikaView({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-0">
       {/* Page Title & Toolbar (Hidden on Print) */}
       <section className="no-print flex flex-col gap-5 border-b border-slate-200 pb-6">
         <div className="max-w-3xl">
@@ -564,10 +564,10 @@ export function PersonPatrikaView({
       </section>
 
       {/* Main Split: Manual Form + Lagna Inputs (LEFT) | Single-Page A4 Sheet Preview (RIGHT) */}
-      <section className="grid grid-cols-1 xl:grid-cols-[430px_1fr] gap-7 items-start">
+      <section className="grid grid-cols-1 xl:grid-cols-[430px_1fr] gap-7 items-start print:block print:gap-0">
         {/* LEFT Column (Hidden on Print) */}
         <div id="patrika-form" className="no-print space-y-5">
-          {/* 1. Manual 20 Fields Card */}
+          {/* 1. Manual Fields Card */}
           <div className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-semibold text-slate-900 font-display-odia">
@@ -937,8 +937,8 @@ export function PersonPatrikaView({
         </div>
 
         {/* RIGHT Column: Single-Page A4 Portrait Janma Patrika Preview */}
-        <div className="min-w-0 w-full overflow-x-auto pb-2 print:overflow-visible print:pb-0">
-          <div className="flex justify-center">
+        <div className="min-w-0 w-full overflow-x-auto pb-2 print:overflow-visible print:pb-0 print:m-0">
+          <div className="flex justify-center print:block">
             {chart ? (
               <JanmaPatrikaSheet
                 profile={profile}

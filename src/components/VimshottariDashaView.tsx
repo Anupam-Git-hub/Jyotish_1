@@ -213,7 +213,7 @@ export function VimshottariDashaView({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 print:space-y-0">
       {/* Header & Display Toolbar */}
       <section className="no-print flex flex-col gap-5 border-b border-slate-200 pb-6">
         <div className="max-w-3xl">
@@ -321,7 +321,7 @@ export function VimshottariDashaView({
       </section>
 
       {/* Main Split: Birth Controls Left + Dasha Tables Right */}
-      <section className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-8 items-start">
+      <section className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-8 items-start print:block print:gap-0">
         <form
           onSubmit={handleSubmit}
           className="no-print bg-white border border-slate-200 rounded-md p-5 space-y-4"
