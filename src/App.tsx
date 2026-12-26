@@ -32,6 +32,7 @@ import { DataTable } from './components/DataTable.tsx';
 import { ComparisonPanel } from './components/ComparisonPanel.tsx';
 import { NavDrawer, type AppView } from './components/NavDrawer.tsx';
 import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
+import { VimshottariDashaView } from './components/VimshottariDashaView.tsx';
 import { PanjikaDayStrip } from './components/PanjikaDayStrip.tsx';
 import { PATRIKA_TEXT } from './shared/patrikaI18n.ts';
 import { loadPersonProfiles } from './shared/profiles.ts';
@@ -83,6 +84,7 @@ export default function App() {
     () => loadPersonProfiles().length
   );
   const [patrikaGenerateTrigger, setPatrikaGenerateTrigger] = useState<number>(0);
+  const [dashaCalculateTrigger, setDashaCalculateTrigger] = useState<number>(0);
 
   const [form, setForm] = useState<FormState>({
     date: initialNow.date,
@@ -492,13 +494,13 @@ export default function App() {
                 {t.navMethod}
               </a>
             </nav>
-          ) : (
+          ) : activeView === 'patrika' ? (
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
               <a
                 href="#patrika-form"
                 className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
               >
-                {PATRIKA_TEXT[lang].labelName}
+                {lang === 'or' ? 'ମାନୁଆଲ୍ ବିବରଣୀ' : 'Manual Entry'}
               </a>
               <a
                 href="#patrika-sheet"
@@ -506,12 +508,12 @@ export default function App() {
               >
                 {PATRIKA_TEXT[lang].docTitle}
               </a>
-              <a
-                href="#patrika-dasha"
-                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-              >
-                {lang === 'or' ? 'ବିଂଶୋତ୍ତରୀ ଦଶା' : 'Vimshottari Dasha'}
-              </a>
+            </nav>
+          ) : (
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+              <span className="text-slate-800 whitespace-nowrap shrink-0">
+                {PATRIKA_TEXT[lang].menuDashaTitle}
+              </span>
             </nav>
           )}
 
@@ -520,6 +522,8 @@ export default function App() {
             onClick={() => {
               if (activeView === 'patrika') {
                 setPatrikaGenerateTrigger((n) => n + 1);
+              } else if (activeView === 'dasha') {
+                setDashaCalculateTrigger((n) => n + 1);
               } else {
                 generateChart();
               }
@@ -534,10 +538,16 @@ export default function App() {
             )}
             <span>
               {activeView === 'patrika'
-                ? PATRIKA_TEXT[lang].generatePatrikaBtn
-                : isBusy
-                  ? t.generatingBtn
-                  : t.generateBtn}
+                ? lang === 'or'
+                  ? 'ଲଗ୍ନ ଚକ୍ର ଅଦ୍ୟତନ'
+                  : 'Update Chart'
+                : activeView === 'dasha'
+                  ? lang === 'or'
+                    ? 'ଦଶା ଗଣନା'
+                    : 'Calculate Dasha'
+                  : isBusy
+                    ? t.generatingBtn
+                    : t.generateBtn}
             </span>
           </button>
         </div>
@@ -556,6 +566,16 @@ export default function App() {
             onToggleHouseNumbers={() => setShowHouseNumbers((v) => !v)}
             onProfilesCountChange={setSavedProfilesCount}
             generateTrigger={patrikaGenerateTrigger}
+          />
+        )}
+
+        {activeView === 'dasha' && (
+          <VimshottariDashaView
+            lang={lang}
+            onChangeLang={setLang}
+            useOdiaDigits={useOdiaDigits}
+            onChangeOdiaDigits={setUseOdiaDigits}
+            calculateTrigger={dashaCalculateTrigger}
           />
         )}
 
@@ -931,9 +951,9 @@ export default function App() {
               )}
             </div>
 
-            {/* Biraja / Odia Panjika Calibration Slider */}
+            {/* Biraja / Odia Panjika Calibration Slider (±5° = ±300′) */}
             {form.ayanamsa === 'biraja_custom' && (
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md space-y-2">
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="biraja-slider"
@@ -954,8 +974,8 @@ export default function App() {
                 <input
                   id="biraja-slider"
                   type="range"
-                  min="-120"
-                  max="120"
+                  min="-300"
+                  max="300"
                   step="0.5"
                   value={form.customOffsetArcmin}
                   onChange={(e) =>
@@ -966,15 +986,33 @@ export default function App() {
                   }
                   className="w-full calibration-slider"
                 />
-                <div className="flex items-center justify-between text-xs font-data text-slate-700">
-                  <span>
-                    {d(
-                      `${form.customOffsetArcmin >= 0 ? '+' : ''}${form.customOffsetArcmin.toFixed(1)}′`
-                    )}
-                  </span>
+                <div className="flex items-center justify-between gap-2 text-xs font-data text-slate-700">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      aria-label={t.customOffsetLabel}
+                      type="number"
+                      min="-300"
+                      max="300"
+                      step="0.5"
+                      value={form.customOffsetArcmin}
+                      onChange={(e) => {
+                        const raw = Number(e.target.value);
+                        if (!Number.isFinite(raw)) return;
+                        const clamped = Math.max(-300, Math.min(300, raw));
+                        setForm((p) => ({ ...p, customOffsetArcmin: clamped }));
+                      }}
+                      className="w-20 px-2 py-1 text-xs font-data bg-white border border-slate-300 rounded focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                    />
+                    <span>′</span>
+                  </div>
                   <span className="text-slate-500">
-                    ({d((form.customOffsetArcmin / 60).toFixed(4))}°)
+                    ({d(`${form.customOffsetArcmin >= 0 ? '+' : ''}${(form.customOffsetArcmin / 60).toFixed(4)}°`)})
                   </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-data text-slate-400">
+                  <span>{d('-300′ (-5°)')}</span>
+                  <span>{d('0′')}</span>
+                  <span>{d('+300′ (+5°)')}</span>
                 </div>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
                   {t.customOffsetHint}

@@ -349,6 +349,8 @@ interface PurbaBharatiyaChartProps {
   svgRef?: React.RefObject<SVGSVGElement | null>;
   hideInspector?: boolean;
   frameClassName?: string;
+  openFrame?: boolean;
+  hideNodeSubscript?: boolean;
 }
 
 /**
@@ -358,12 +360,19 @@ interface PurbaBharatiyaChartProps {
 function renderBodyToken(
   body: BodyPosition,
   lang: Language,
-  degText: string
+  degText: string,
+  hideNodeSubscript: boolean = false
 ) {
   const lbl = BODY_LABELS[body.id];
   const rawAbbr = lang === 'or' ? lbl.abbrOr : lbl.abbrEn;
   const baseAbbr = rawAbbr.replace(/[ₘₜ]$/, '');
-  const subTag = body.nodeKind === 'mean' ? 'm' : body.nodeKind === 'true' ? 't' : null;
+  const subTag = hideNodeSubscript
+    ? null
+    : body.nodeKind === 'mean'
+      ? 'm'
+      : body.nodeKind === 'true'
+        ? 't'
+        : null;
   const retroSuffix = body.retrograde
     ? lang === 'or'
       ? '(ବ)'
@@ -395,6 +404,8 @@ export function PurbaBharatiyaChart({
   svgRef,
   hideInspector = false,
   frameClassName,
+  openFrame = false,
+  hideNodeSubscript = false,
 }: PurbaBharatiyaChartProps) {
   const t = UI_TEXT[lang];
   const d = (val: string | number) => localizeDigits(val, useOdiaDigits);
@@ -475,8 +486,8 @@ export function PurbaBharatiyaChart({
             ))}
           </defs>
 
-          {/* Outer pristine background */}
-          <rect x="0" y="0" width="600" height="600" fill="#FFFFFF" />
+          {/* Outer pristine background (transparent in openFrame mode) */}
+          {!openFrame && <rect x="0" y="0" width="600" height="600" fill="#FFFFFF" />}
 
           {/* 12 Fixed-Sign Chambers */}
           {CHAMBERS.map((ch) => {
@@ -497,9 +508,19 @@ export function PurbaBharatiyaChart({
                 {/* Chamber surface */}
                 <polygon
                   points={ch.points}
-                  fill={isLagna ? '#FFF7ED' : ch.kind === 'tri' ? '#F8FAFC' : '#FFFFFF'}
-                  stroke="#94A3B8"
-                  strokeWidth="1.25"
+                  fill={
+                    openFrame
+                      ? isLagna
+                        ? '#FFF3E4'
+                        : 'transparent'
+                      : isLagna
+                        ? '#FFF7ED'
+                        : ch.kind === 'tri'
+                          ? '#F8FAFC'
+                          : '#FFFFFF'
+                  }
+                  stroke={openFrame ? 'none' : '#94A3B8'}
+                  strokeWidth={openFrame ? 0 : 1.25}
                   strokeLinejoin="round"
                 />
 
@@ -621,7 +642,7 @@ export function PurbaBharatiyaChart({
                           fontWeight={body.category === 'ascendant' ? '700' : '600'}
                           fill={getBodyFill(body, isSelected)}
                         >
-                          {renderBodyToken(body, lang, degText)}
+                          {renderBodyToken(body, lang, degText, hideNodeSubscript)}
                         </text>
                       </g>
                     );
@@ -631,31 +652,47 @@ export function PurbaBharatiyaChart({
             );
           })}
 
-          {/* Crisp Outer Frame & Inner 3x3 Dividers */}
-          <rect
-            x="1"
-            y="1"
-            width="598"
-            height="598"
-            fill="none"
-            stroke="#0F172A"
-            strokeWidth="2"
-          />
-          <line x1="200" y1="0" x2="200" y2="600" stroke="#334155" strokeWidth="1.5" />
-          <line x1="400" y1="0" x2="400" y2="600" stroke="#334155" strokeWidth="1.5" />
-          <line x1="0" y1="200" x2="600" y2="200" stroke="#334155" strokeWidth="1.5" />
-          <line x1="0" y1="400" x2="600" y2="400" stroke="#334155" strokeWidth="1.5" />
+          {/* Outer square border only when not in openFrame mode */}
+          {!openFrame && (
+            <rect
+              x="1"
+              y="1"
+              width="598"
+              height="598"
+              fill="none"
+              stroke="#0F172A"
+              strokeWidth="2"
+            />
+          )}
+
+          {/* Horizontal & Vertical 3x3 grid lines */}
+          <line x1="200" y1="0" x2="200" y2="600" stroke="#334155" strokeWidth="1.75" />
+          <line x1="400" y1="0" x2="400" y2="600" stroke="#334155" strokeWidth="1.75" />
+          <line x1="0" y1="200" x2="600" y2="200" stroke="#334155" strokeWidth="1.75" />
+          <line x1="0" y1="400" x2="600" y2="400" stroke="#334155" strokeWidth="1.75" />
+
+          {/* Oblique corner diagonals (always retained in openFrame mode) */}
+          {openFrame && (
+            <>
+              <line x1="0" y1="0" x2="200" y2="200" stroke="#334155" strokeWidth="1.75" />
+              <line x1="600" y1="0" x2="400" y2="200" stroke="#334155" strokeWidth="1.75" />
+              <line x1="0" y1="600" x2="200" y2="400" stroke="#334155" strokeWidth="1.75" />
+              <line x1="600" y1="600" x2="400" y2="400" stroke="#334155" strokeWidth="1.75" />
+            </>
+          )}
 
           {/* Center Summary Square: Moon Nakshatra / Moon Rashi (x/y) only */}
-          <rect
-            x="201"
-            y="201"
-            width="198"
-            height="198"
-            fill="#FFFFFF"
-            stroke="#334155"
-            strokeWidth="1"
-          />
+          {!openFrame && (
+            <rect
+              x="201"
+              y="201"
+              width="198"
+              height="198"
+              fill="#FFFFFF"
+              stroke="#334155"
+              strokeWidth="1"
+            />
+          )}
 
           <text
             x="300"

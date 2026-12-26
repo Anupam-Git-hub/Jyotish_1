@@ -1,421 +1,268 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import React from 'react';
 import {
-  formatDms,
   localizeDigits,
   type BodyId,
   type ChartResponse,
   type NodeDisplayMode,
 } from '../shared/astronomy.ts';
-import {
-  AYANAMSA_OPTIONS,
-  NAKSHATRAS,
-  RASHIS,
-  type Language,
-} from '../shared/i18n.ts';
-import { DASHA_LORD_LABELS, PATRIKA_TEXT } from '../shared/patrikaI18n.ts';
-import {
-  formatDurationYMD,
-  formatIsoDateLocal,
-  type MahadashaPeriod,
-  type VimshottariResult,
-} from '../shared/vimshottari.ts';
+import type { Language } from '../shared/i18n.ts';
+import { PATRIKA_LABELS_OR } from '../shared/patrikaLabels.or.ts';
+import { PATRIKA_LABELS_EN } from '../shared/patrikaLabels.en.ts';
 import type { PersonProfile } from '../shared/profiles.ts';
 import { PurbaBharatiyaChart } from './PurbaBharatiyaChart.tsx';
-
-function CornerOrnament({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 36 36"
-      width="28"
-      height="28"
-      aria-hidden="true"
-      className={className}
-      fill="none"
-    >
-      <path d="M2 34V10C2 5.58 5.58 2 10 2H34" stroke="#9A3412" strokeWidth="1.5" />
-      <path d="M7 30V13C7 9.69 9.69 7 13 7H30" stroke="#B45309" strokeWidth="1" />
-      <path
-        d="M11 11L17 11L11 17Z"
-        fill="#B45309"
-        fillOpacity="0.28"
-        stroke="#9A3412"
-        strokeWidth="0.9"
-      />
-      <circle cx="23" cy="11" r="1.4" fill="#9A3412" />
-      <circle cx="11" cy="23" r="1.4" fill="#9A3412" />
-    </svg>
-  );
-}
+import { RashiChakraDiagram } from './RashiChakraDiagram.tsx';
+import ganeshaEmblem from '../assets/images/ganesha_emblem_1798270733550.jpg';
 
 interface JanmaPatrikaSheetProps {
   profile: PersonProfile;
   chart: ChartResponse;
-  dasha: VimshottariResult;
   lang: Language;
   useOdiaDigits: boolean;
   showHouseNumbers: boolean;
   nodeMode: NodeDisplayMode;
+  selectedBodyId: BodyId | null;
+  onSelectBody: (id: BodyId | null) => void;
   sheetRef: React.RefObject<HTMLDivElement | null>;
+}
+
+/**
+ * Minimal traditional geometric corner ornament in antique gold & vermilion.
+ */
+function CornerOrnament({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      aria-hidden="true"
+      className={`w-6 h-6 pointer-events-none select-none ${className}`}
+    >
+      <path
+        d="M3 3 L31 3 L31 6.5 L6.5 6.5 L6.5 31 L3 31 Z"
+        fill="#9A3412"
+        opacity="0.88"
+      />
+      <path
+        d="M11 11 L24 11 L24 13.5 L13.5 13.5 L13.5 24 L11 24 Z"
+        fill="#B45309"
+        opacity="0.88"
+      />
+      <rect x="17" y="17" width="4.5" height="4.5" transform="rotate(45 19.25 19.25)" fill="#9A3412" />
+    </svg>
+  );
+}
+
+/**
+ * Crisp traditional auspicious Hindu Swastik emblem with four sacred bindus.
+ */
+function SwastikEmblem() {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      role="img"
+      aria-label="Swastik"
+      className="w-[48px] h-[48px] select-none shrink-0"
+    >
+      <g fill="none" stroke="#9A3412" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round">
+        {/* Top arm: center to top then right */}
+        <path d="M50 50 V18 H82" />
+        {/* Right arm: center to right then down */}
+        <path d="M50 50 H82 V82" />
+        {/* Bottom arm: center to down then left */}
+        <path d="M50 50 V82 H18" />
+        {/* Left arm: center to left then up */}
+        <path d="M50 50 H18 V18" />
+        {/* Traditional outward curved/angled ticks at arm tips */}
+        <path d="M82 18 L88 24" strokeWidth="5.5" />
+        <path d="M82 82 L76 88" strokeWidth="5.5" />
+        <path d="M18 82 L12 76" strokeWidth="5.5" />
+        <path d="M18 18 L24 12" strokeWidth="5.5" />
+      </g>
+      {/* Four auspicious quadrant dots (bindus) in antique gold */}
+      <circle cx="34" cy="34" r="5" fill="#B45309" />
+      <circle cx="66" cy="34" r="5" fill="#B45309" />
+      <circle cx="66" cy="66" r="5" fill="#B45309" />
+      <circle cx="34" cy="66" r="5" fill="#B45309" />
+    </svg>
+  );
 }
 
 export function JanmaPatrikaSheet({
   profile,
   chart,
-  dasha,
   lang,
   useOdiaDigits,
   showHouseNumbers,
   nodeMode,
+  selectedBodyId,
+  onSelectBody,
   sheetRef,
 }: JanmaPatrikaSheetProps) {
-  const [selectedBodyId, setSelectedBodyId] = useState<BodyId | null>(null);
-  const [expandedMdId, setExpandedMdId] = useState<string | null>(
-    dasha.activeMahadashaId ?? dasha.mahadashas[0]?.id ?? null
-  );
-
-  const pt = PATRIKA_TEXT[lang];
+  // Strictly pick pure Odia OR pure English labels from separate files
+  const L = lang === 'or' ? PATRIKA_LABELS_OR : PATRIKA_LABELS_EN;
   const d = (val: string | number) => localizeDigits(val, useOdiaDigits);
-  const durLabels = {
-    y: pt.dashaYearShort,
-    m: pt.dashaMonthShort,
-    d: pt.dashaDayShort,
-  };
 
-  const moonBody = chart.bodies.find((b) => b.id === 'moon') ?? null;
-  const lagnaRashi = RASHIS[chart.lagna.rashiIndex];
-  const moonRashi = moonBody ? RASHIS[moonBody.rashiIndex] : null;
-  const moonNak = NAKSHATRAS[dasha.birthNakshatraIndex];
-  const ayanMeta = AYANAMSA_OPTIONS.find((a) => a.id === profile.ayanamsa);
-  const ayanLabel = ayanMeta
-    ? `${lang === 'or' ? ayanMeta.or : ayanMeta.en} (${d(formatDms(chart.ayanamsaTotalDeg))})`
-    : d(formatDms(chart.ayanamsaTotalDeg));
+  // Exact 18 manual fields on left (19th is Remedies below; gender removed per request)
+  const manualRows: ReadonlyArray<{ label: string; value: string }> = [
+    { label: L.fieldBirthCentury, value: profile.birthCentury },
+    { label: L.fieldBirthYearAd, value: profile.birthYearAd },
+    { label: L.fieldBirthDate, value: profile.birthDateText },
+    { label: L.fieldBirthWeekday, value: profile.birthWeekday },
+    { label: L.fieldBirthMonth, value: profile.birthMonth },
+    { label: L.fieldBirthTithi, value: profile.birthTithi },
+    { label: L.fieldBirthTime, value: profile.birthTimeText },
+    { label: L.fieldBirthLagna, value: profile.birthLagnaText },
+    { label: L.fieldBirthNakshatra, value: profile.birthNakshatraText },
+    { label: L.fieldBirthRashi, value: profile.birthRashiText },
+    { label: L.fieldBirthGana, value: profile.birthGana },
+    { label: L.fieldBirthSamvatYear, value: profile.birthSamvatYear },
+    { label: L.fieldBirthMahadasha, value: profile.birthMahadasha },
+    { label: L.fieldGotra, value: profile.gotra },
+    { label: L.fieldBirthPlace, value: profile.placeLabel },
+    { label: L.fieldMotherName, value: profile.motherName },
+    { label: L.fieldFatherName, value: profile.fatherName },
+    { label: L.fieldAuspiciousName, value: profile.auspiciousName },
+  ];
 
-  const tzNum = Number(profile.tzOffsetHours);
-  const tzSign = tzNum >= 0 ? '+' : '';
-  const coordsLine = `${d(Number(profile.lat).toFixed(4))}°, ${d(Number(profile.lon).toFixed(4))}° (UTC${tzSign}${d(profile.tzOffsetHours)})`;
-
-  const activeMd =
-    dasha.mahadashas.find((m) => m.id === dasha.activeMahadashaId) ?? null;
-  const activeAd =
-    activeMd?.antardashas.find((a) => a.id === dasha.activeAntardashaId) ?? null;
-
-  const generatedIso = formatIsoDateLocal(new Date());
-  const nowMs = Date.now();
-
-  const getMdStatus = (md: MahadashaPeriod) => {
-    if (md.isActive) return { text: pt.dashaCurrentTag, cls: 'text-[#9A3412] font-semibold' };
-    if (md.endDate.getTime() < nowMs) return { text: pt.dashaCompletedTag, cls: 'text-stone-500' };
-    if (md.isBalance) return { text: pt.dashaBalanceTag, cls: 'text-[#78350F] font-medium' };
-    return { text: pt.dashaUpcomingTag, cls: 'text-stone-600' };
-  };
+  const todayIso = new Date().toISOString().slice(0, 10);
 
   return (
     <div
+      id="patrika-sheet"
       ref={sheetRef}
-      id="janma-patrika-print-sheet"
-      className="patrika-sheet-frame relative w-full max-w-[820px] bg-[#FBF9F5] text-[#1C1917] p-2 sm:p-2.5 border-2 border-[#9A3412] shadow-xs"
-      style={{
-        fontFamily:
-          "'Noto Sans Oriya', 'Nirmala UI', 'Kalinga', 'Plus Jakarta Sans', system-ui, sans-serif",
-      }}
+      className="patrika-sheet-frame relative w-[760px] max-w-none lg:max-w-[794px] lg:w-full aspect-[210/297] bg-[#FBF9F5] text-slate-900 shadow-sm p-3.5 sm:p-4 flex flex-col box-border"
     >
-      {/* Inner Gold Double Frame */}
-      <div className="relative border border-[#B45309]/80 px-4 py-6 sm:px-8 sm:py-8">
-        {/* Four Ceremonial Vector Corner Ornaments */}
-        <CornerOrnament className="absolute top-1.5 left-1.5 pointer-events-none" />
-        <CornerOrnament className="absolute top-1.5 right-1.5 rotate-90 pointer-events-none" />
-        <CornerOrnament className="absolute bottom-1.5 right-1.5 rotate-180 pointer-events-none" />
-        <CornerOrnament className="absolute bottom-1.5 left-1.5 -rotate-90 pointer-events-none" />
+      {/* Outer Vermilion Archival Border */}
+      <div className="relative flex-1 border-[2px] border-[#9A3412] p-1.5 flex flex-col min-h-0">
+        {/* Inner Antique Gold Hairline Border */}
+        <div className="relative flex-1 border border-[#B45309]/80 px-5 py-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+          {/* Four Corner Ornaments */}
+          <CornerOrnament className="absolute top-1 left-1" />
+          <CornerOrnament className="absolute top-1 right-1 scale-x-[-1]" />
+          <CornerOrnament className="absolute bottom-1 left-1 scale-y-[-1]" />
+          <CornerOrnament className="absolute bottom-1 right-1 scale-[-1]" />
 
-        {/* Ceremonial Header */}
-        <header className="text-center pb-5 border-b border-[#E2D6C3]">
-          <p className="text-xs sm:text-sm font-semibold text-[#9A3412] tracking-wide font-display-odia">
-            {pt.invocation}
-          </p>
-          <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#1C1917] font-display-odia [text-wrap:balance]">
-            {pt.docTitle}
-          </h2>
-          <p className="mt-1 text-xs sm:text-[13px] text-[#78350F]">
-            {pt.docSubtitle}
-          </p>
-          <div className="mt-3 flex items-center justify-center gap-3" aria-hidden="true">
-            <span className="h-px w-16 bg-[#B45309]/50" />
-            <span className="w-2 h-2 rotate-45 border border-[#9A3412] bg-[#FBF9F5]" />
-            <span className="h-px w-16 bg-[#B45309]/50" />
-          </div>
-        </header>
-
-        {/* Personal Particulars Grid (clean archival definition list, zero pills) */}
-        <section className="py-5 border-b border-[#E2D6C3]">
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-[13px] sm:text-sm">
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelName}</dt>
-              <dd className="font-semibold text-[#1C1917] text-right font-display-odia">
-                {profile.name.trim() || pt.unspecifiedValue}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelDob}</dt>
-              <dd className="font-data font-medium text-[#1C1917] text-right">
-                {d(profile.date)}
-              </dd>
-            </div>
-
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelFather}</dt>
-              <dd className="text-[#1C1917] text-right">
-                {profile.fatherName.trim() || pt.unspecifiedValue}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelTob}</dt>
-              <dd className="font-data font-medium text-[#1C1917] text-right">
-                {d(profile.time.length === 5 ? `${profile.time}:00` : profile.time)}
-              </dd>
-            </div>
-
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelMother}</dt>
-              <dd className="text-[#1C1917] text-right">
-                {profile.motherName.trim() || pt.unspecifiedValue}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelPlace}</dt>
-              <dd className="text-[#1C1917] text-right">
-                {profile.placeLabel.trim() || pt.unspecifiedValue}
-              </dd>
-            </div>
-
-            <div className="flex justify-between gap-4 border-b border-[#ECE4D6] pb-2 sm:border-b-0 sm:pb-0">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelCoords}</dt>
-              <dd className="font-data text-xs sm:text-[13px] text-[#292524] text-right">
-                {coordsLine}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-[#78350F] font-medium shrink-0">{pt.labelAyanamsa}</dt>
-              <dd className="text-xs sm:text-[13px] text-[#292524] text-right">
-                {ayanLabel}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        {/* Dominant Swiss Ephemeris Purba Bharatiya Lagna Chart */}
-        <section className="py-6 border-b border-[#E2D6C3] flex flex-col items-center">
-          <PurbaBharatiyaChart
-            chart={chart}
-            lang={lang}
-            useOdiaDigits={useOdiaDigits}
-            showHouseNumbers={showHouseNumbers}
-            nodeMode={nodeMode}
-            selectedBodyId={selectedBodyId}
-            onSelectBody={setSelectedBodyId}
-            hideInspector
-            frameClassName="w-full max-w-[490px] aspect-square bg-white border border-[#B45309]/70 overflow-hidden"
-          />
-
-          {/* Compact 3-Column Lagna & Moon Summary */}
-          <div className="mt-5 w-full grid grid-cols-1 sm:grid-cols-3 border border-[#E2D6C3] divide-y sm:divide-y-0 sm:divide-x divide-[#E2D6C3] bg-white/75">
-            <div className="p-3 text-center">
-              <div className="text-xs text-[#78350F]">{pt.labelLagna}</div>
-              <div className="mt-0.5 text-sm sm:text-base font-bold text-[#9A3412] font-display-odia">
-                {lang === 'or' ? lagnaRashi.or : lagnaRashi.en.split(' ')[0]}
-              </div>
-              <div className="text-xs font-data text-stone-600">
-                {d(formatDms(chart.lagna.degInSign))}
+          {/* Header Band — Ganesha (left) | Pure single-language invocation & title | Swastik (right) */}
+          <header className="shrink-0 grid grid-cols-[72px_1fr_72px] items-center gap-2 pt-1 pb-2.5 px-3 border-b border-[#B45309]/45">
+            <div className="flex items-center justify-center">
+              <div className="w-[68px] h-[68px] overflow-hidden flex items-center justify-center">
+                <img
+                  src={ganeshaEmblem}
+                  alt={lang === 'or' ? 'ଶ୍ରୀ ଗଣେଶ' : 'Lord Ganesha'}
+                  className="w-full h-full object-contain scale-[1.72] mix-blend-multiply select-none"
+                />
               </div>
             </div>
 
-            <div className="p-3 text-center">
-              <div className="text-xs text-[#78350F]">{pt.labelJanmaRashi}</div>
-              <div className="mt-0.5 text-sm sm:text-base font-bold text-[#1C1917] font-display-odia">
-                {moonRashi
-                  ? lang === 'or'
-                    ? moonRashi.or
-                    : moonRashi.en.split(' ')[0]
-                  : '—'}
-              </div>
-              <div className="text-xs font-data text-stone-600">
-                {moonBody ? d(formatDms(moonBody.degInSign)) : '—'}
-              </div>
-            </div>
-
-            <div className="p-3 text-center">
-              <div className="text-xs text-[#78350F]">{pt.labelJanmaNak}</div>
-              <div className="mt-0.5 text-sm sm:text-base font-bold text-[#1C1917] font-display-odia">
-                {lang === 'or' ? moonNak.or : moonNak.en} ({d(dasha.birthPada)})
-              </div>
-              <div className="text-xs font-data text-stone-600">
-                {moonBody ? d(`${moonBody.nakshatraIndex + 1}/${moonBody.rashiIndex + 1}`) : '—'}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Vimshottari Dasha Calculator Section */}
-        <section id="patrika-dasha" className="pt-6">
-          <div className="text-center mb-4">
-            <h3 className="text-lg sm:text-xl font-bold text-[#9A3412] font-display-odia">
-              {pt.dashaTitle}
-            </h3>
-            <p className="mt-1 text-xs text-stone-600">{pt.dashaSubtitle}</p>
-          </div>
-
-          {/* Birth Balance & Active Dasha Strip */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#E2D6C3] divide-y sm:divide-y-0 sm:divide-x divide-[#E2D6C3] bg-white/80 mb-4">
-            <div className="p-3.5">
-              <div className="text-xs text-[#78350F]">{pt.dashaBalanceLabel}</div>
-              <div className="mt-1 text-sm font-semibold text-[#1C1917]">
-                {lang === 'or'
-                  ? DASHA_LORD_LABELS[dasha.startingLord].or
-                  : DASHA_LORD_LABELS[dasha.startingLord].en}{' '}
-                <span className="font-data font-medium text-stone-700">
-                  · {d(formatDurationYMD(dasha.balanceYears, durLabels))}
-                </span>
+            <div className="text-center min-w-0 px-1">
+              <p className="text-[14px] font-bold text-[#9A3412] tracking-wide font-display-odia">
+                {L.invocation}
+              </p>
+              <p className="mt-0.5 text-[10.5px] font-medium text-[#7C2D12]/90 leading-snug font-display-odia">
+                {L.invocationPrayer}
+              </p>
+              <h1 className="mt-1 text-[27px] leading-tight font-bold text-[#7C2D12] font-display-odia">
+                {L.docTitle}
+              </h1>
+              <div className="mt-1 flex items-center justify-center gap-2">
+                <span className="h-px w-14 bg-[#B45309]/60" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#9A3412]" />
+                <span className="h-px w-14 bg-[#B45309]/60" />
               </div>
             </div>
 
-            <div className="p-3.5">
-              <div className="text-xs text-[#78350F]">{pt.dashaActiveLabel}</div>
-              <div className="mt-1 text-sm font-semibold text-[#9A3412]">
-                {activeMd ? (
-                  <>
-                    {lang === 'or'
-                      ? DASHA_LORD_LABELS[activeMd.lordId].or
-                      : DASHA_LORD_LABELS[activeMd.lordId].en}
-                    {activeAd && (
-                      <>
-                        {' / '}
-                        {lang === 'or'
-                          ? DASHA_LORD_LABELS[activeAd.lordId].or
-                          : DASHA_LORD_LABELS[activeAd.lordId].en}
-                      </>
-                    )}
-                    {activeAd && (
-                      <span className="block text-xs font-data font-normal text-stone-600 mt-0.5">
-                        {d(activeAd.startIso)} — {d(activeAd.endIso)}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  '—'
-                )}
+            <div className="flex items-center justify-center">
+              <SwastikEmblem />
+            </div>
+          </header>
+
+          {/* Main Split: 19 Manual Fields (LEFT) + Swiss Ephemeris Lagna Chart (RIGHT) */}
+          <section className="grid grid-cols-[1.18fr_0.96fr] gap-4 items-stretch shrink-0">
+            {/* LEFT: 19 Manual Entry Rows (strictly blank line if unfilled) */}
+            <div className="border border-[#B45309]/35 bg-white/55 px-3 py-2 flex flex-col justify-between">
+              {manualRows.map((row, index) => (
+                <div
+                  key={row.label}
+                  className={`grid grid-cols-[49%_51%] items-baseline gap-1.5 py-[3.5px] ${
+                    index < manualRows.length - 1
+                      ? 'border-b border-[#B45309]/20'
+                      : ''
+                  }`}
+                >
+                  <span className="text-[11px] font-semibold text-[#7C2D12] leading-snug font-display-odia">
+                    {row.label}
+                  </span>
+                  <span className="text-[11.5px] font-medium text-slate-900 leading-snug min-h-[16px] break-words border-b border-dotted border-stone-300/70 pb-[1px]">
+                    {row.value.trim() ? row.value.trim() : '\u00A0'}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* RIGHT: Borderless Open-Frame Lagna Chart (UP) + Reference Chakra Diagram (BELOW) */}
+            <div className="flex flex-col items-center justify-start gap-2.5 pt-0.5">
+              <div className="w-full flex flex-col items-center">
+                <h2 className="text-[13.5px] font-bold text-[#7C2D12] font-display-odia mb-1">
+                  {L.chartHeading}
+                </h2>
+                <PurbaBharatiyaChart
+                  chart={chart}
+                  lang={lang}
+                  useOdiaDigits={useOdiaDigits}
+                  showHouseNumbers={showHouseNumbers}
+                  nodeMode={nodeMode}
+                  selectedBodyId={selectedBodyId}
+                  onSelectBody={onSelectBody}
+                  hideInspector
+                  openFrame
+                  hideNodeSubscript
+                  frameClassName="w-full max-w-[260px] aspect-square mx-auto"
+                />
+              </div>
+
+              <div className="w-full flex items-center justify-center pt-1">
+                <RashiChakraDiagram
+                  lang={lang}
+                  useOdiaDigits={useOdiaDigits}
+                  className="w-full max-w-[290px] max-h-[215px] select-none"
+                />
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* 9 Mahadasha Rows + Expandable Antardasha Breakdown */}
-          <div className="border border-[#E2D6C3] bg-white/85 overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[540px]">
-              <thead>
-                <tr className="border-b border-[#E2D6C3] bg-[#F5EFE4] text-xs font-semibold text-[#78350F]">
-                  <th className="py-2.5 px-3 whitespace-nowrap">{pt.dashaColLord}</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">{pt.dashaColStart}</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">{pt.dashaColEnd}</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">{pt.dashaColDuration}</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">{pt.dashaColStatus}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ECE4D6] text-[13px]">
-                {dasha.mahadashas.map((md) => {
-                  const isExpanded = expandedMdId === md.id;
-                  const status = getMdStatus(md);
-                  const lordLabel =
-                    lang === 'or'
-                      ? DASHA_LORD_LABELS[md.lordId].or
-                      : DASHA_LORD_LABELS[md.lordId].en;
+          {/* BOTTOM GENEROUS SECTION: Remedies / ପ୍ରତିକାର */}
+          <section className="flex-1 min-h-[200px] border border-[#9A3412]/55 bg-white/75 flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2 border-b border-[#B45309]/40 bg-[#F6EFE2]/90 flex items-center justify-between shrink-0">
+              <h2 className="text-[15px] font-bold text-[#7C2D12] font-display-odia">
+                {L.fieldRemedies}
+              </h2>
+              <span className="h-px flex-1 mx-3 bg-[#B45309]/35" />
+              <span className="w-1.5 h-1.5 rotate-45 bg-[#9A3412]/80" />
+            </div>
 
-                  return (
-                    <React.Fragment key={md.id}>
-                      <tr
-                        onClick={() => setExpandedMdId(isExpanded ? null : md.id)}
-                        className={`cursor-pointer transition-colors ${
-                          md.isActive
-                            ? 'bg-[#FFF5EB] hover:bg-[#FDEBD9]'
-                            : 'hover:bg-[#FBF7F0]'
-                        }`}
-                      >
-                        <td className="py-2.5 px-3 font-semibold text-[#1C1917] whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5">
-                            {isExpanded ? (
-                              <ChevronDown className="w-3.5 h-3.5 text-[#9A3412] shrink-0 no-print" />
-                            ) : (
-                              <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0 no-print" />
-                            )}
-                            <span>{lordLabel}</span>
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 font-data text-stone-700 whitespace-nowrap">
-                          {d(md.startIso)}
-                        </td>
-                        <td className="py-2.5 px-3 font-data text-stone-700 whitespace-nowrap">
-                          {d(md.endIso)}
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-data text-stone-700 whitespace-nowrap">
-                          {d(formatDurationYMD(md.durationYears, durLabels))}
-                        </td>
-                        <td className={`py-2.5 px-3 text-right text-xs whitespace-nowrap ${status.cls}`}>
-                          {status.text}
-                        </td>
-                      </tr>
+            <div
+              className="flex-1 px-4 py-2 text-[12.5px] text-slate-900 whitespace-pre-wrap break-words leading-[28px]"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(to bottom, transparent 0px, transparent 27px, rgba(180, 83, 9, 0.22) 27px, rgba(180, 83, 9, 0.22) 28px)',
+                backgroundPosition: '0 8px',
+              }}
+            >
+              {profile.remedies.trim() ? profile.remedies : ''}
+            </div>
+          </section>
 
-                      {isExpanded && (
-                        <tr className="bg-[#FAF5EC]/70">
-                          <td colSpan={5} className="px-4 py-2.5">
-                            <div className="text-[11px] font-semibold text-[#78350F] mb-2">
-                              {lordLabel} — {pt.dashaAntarHeading}
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs">
-                              {md.antardashas.map((ad) => {
-                                const adLord =
-                                  lang === 'or'
-                                    ? DASHA_LORD_LABELS[ad.lordId].or
-                                    : DASHA_LORD_LABELS[ad.lordId].en;
-                                return (
-                                  <div
-                                    key={ad.id}
-                                    className={`flex items-center justify-between gap-2 py-1 border-b border-[#E7DEC9] ${
-                                      ad.isActive
-                                        ? 'text-[#9A3412] font-semibold'
-                                        : 'text-stone-700'
-                                    }`}
-                                  >
-                                    <span className="truncate">
-                                      {adLord}
-                                      {ad.isActive ? ` (${pt.dashaCurrentTag})` : ''}
-                                    </span>
-                                    <span className="font-data text-[11px] shrink-0 text-stone-600">
-                                      {d(ad.startIso.slice(0, 7))}–{d(ad.endIso.slice(0, 7))}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <p className="mt-3 text-[11px] text-stone-500 text-center leading-relaxed">
-            {pt.dashaNote}
-          </p>
-        </section>
-
-        {/* Ceremonial Patrika Footer */}
-        <footer className="mt-5 pt-3 border-t border-[#E2D6C3] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#78350F]">
-          <span>{pt.patrikaFooterLeft}</span>
-          <span className="font-data">
-            {pt.patrikaFooterRight}: {d(generatedIso)}
-          </span>
-        </footer>
+          {/* Footer — pure single language with ଗଣକ directly above date/ତାରିଖ */}
+          <footer className="shrink-0 pt-1.5 border-t border-[#B45309]/35 flex items-end justify-between text-[10px] text-stone-600">
+            <span className="font-display-odia">{L.footerLeft}</span>
+            <div className="text-right leading-tight">
+              <div className="text-[11px] font-semibold text-[#7C2D12] font-display-odia mb-0.5">
+                {L.footerGanaka}
+              </div>
+              <div className="tabular-nums">
+                {L.footerRight}: {d(todayIso)}
+              </div>
+            </div>
+          </footer>
+        </div>
       </div>
     </div>
   );

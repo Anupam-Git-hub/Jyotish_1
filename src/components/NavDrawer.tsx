@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { Compass, ScrollText, X } from 'lucide-react';
+import { CalendarClock, Compass, ScrollText, X } from 'lucide-react';
 import type { Language } from '../shared/i18n.ts';
 import { PATRIKA_TEXT } from '../shared/patrikaI18n.ts';
 import { localizeDigits } from '../shared/astronomy.ts';
 
-export type AppView = 'workbench' | 'patrika';
+export type AppView = 'workbench' | 'patrika' | 'dasha';
 
 interface NavDrawerProps {
   open: boolean;
@@ -129,6 +129,30 @@ export function NavDrawer({
                   {pt.menuSavedCount}: {d(savedProfilesCount)}
                 </span>
               )}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleChoose('dasha')}
+            className={`w-full text-left p-3.5 rounded-md border transition-colors cursor-pointer flex items-start gap-3 ${
+              activeView === 'dasha'
+                ? 'bg-orange-50/70 border-[#B45309]/40 text-slate-900'
+                : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200'
+            }`}
+          >
+            <CalendarClock
+              className={`w-5 h-5 shrink-0 mt-0.5 ${
+                activeView === 'dasha' ? 'text-[#B45309]' : 'text-slate-500'
+              }`}
+            />
+            <span className="block min-w-0">
+              <span className="block text-sm font-semibold font-display-odia">
+                {pt.menuDashaTitle}
+              </span>
+              <span className="block text-xs text-slate-500 mt-0.5">
+                {pt.menuDashaSub}
+              </span>
             </span>
           </button>
         </nav>

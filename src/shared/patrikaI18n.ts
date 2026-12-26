@@ -21,7 +21,9 @@ export const PATRIKA_TEXT: Record<Language, Record<string, string>> = {
     menuWorkbenchTitle: 'ଏଫିମେରିସ୍ ଓ ଚକ୍ର',
     menuWorkbenchSub: 'Swiss Ephemeris · NASA JPL · ତୁଳନା · ଗ୍ରହ ସ୍ପଷ୍ଟ',
     menuPatrikaTitle: 'ବ୍ୟକ୍ତିଗତ ଜନ୍ମ ପତ୍ରିକା',
-    menuPatrikaSub: 'ବ୍ୟକ୍ତି ବିବରଣୀ · ବିଂଶୋତ୍ତରୀ ଦଶା · PDF / JPG',
+    menuPatrikaSub: '୨୦ଟି ମାନୁଆଲ୍ ବିବରଣୀ · ଡାହାଣ ଲଗ୍ନ ଚକ୍ର · ଏକକ A4',
+    menuDashaTitle: 'ବିଂଶୋତ୍ତରୀ ଦଶା',
+    menuDashaSub: '୧୨୦ ବର୍ଷ ମହାଦଶା ଓ ଅନ୍ତର୍ଦଶା ଗଣନା',
     menuSavedCount: 'ସଂରକ୍ଷିତ ପ୍ରୋଫାଇଲ୍',
 
     patrikaEyebrow: 'Swiss Ephemeris ଆଧାରିତ · ପାରମ୍ପରିକ ଓଡ଼ିଆ ଜନ୍ମ ପତ୍ରିକା',
@@ -107,7 +109,9 @@ export const PATRIKA_TEXT: Record<Language, Record<string, string>> = {
     menuWorkbenchTitle: 'Ephemeris Workbench',
     menuWorkbenchSub: 'Swiss Ephemeris · NASA JPL · Compare · Table',
     menuPatrikaTitle: 'Person Janma Patrika',
-    menuPatrikaSub: 'Personal Details · Vimshottari Dasha · PDF / JPG',
+    menuPatrikaSub: '20 Manual Fields · Right Lagna Chart · Single A4',
+    menuDashaTitle: 'Vimshottari Dasha',
+    menuDashaSub: '120-Year Mahadasha & Antardasha Calculator',
     menuSavedCount: 'Saved Profiles',
 
     patrikaEyebrow: 'Swiss Ephemeris Static Engine · Traditional Odia Janma Patrika',

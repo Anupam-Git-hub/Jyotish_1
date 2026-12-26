@@ -95,12 +95,14 @@ input[type="range"].calibration-slider::-moz-range-thumb {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 4mm;
   }
 
   html,
   body {
     background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -119,8 +121,13 @@ input[type="range"].calibration-slider::-moz-range-thumb {
   .patrika-sheet-frame {
     box-shadow: none !important;
     border-radius: 0 !important;
-    max-width: 100% !important;
-    width: 100% !important;
+    width: 202mm !important;
+    max-width: 202mm !important;
+    height: 288mm !important;
+    max-height: 288mm !important;
+    aspect-ratio: auto !important;
+    margin: 0 auto !important;
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
