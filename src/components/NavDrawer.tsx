@@ -3,6 +3,7 @@ import { CalendarClock, Compass, ScrollText, X } from 'lucide-react';
 import type { Language } from '../shared/i18n.ts';
 import { PATRIKA_TEXT } from '../shared/patrikaI18n.ts';
 import { localizeDigits } from '../shared/astronomy.ts';
+import { PWAInstallButton } from './PWAInstallButton.tsx';
 
 export type AppView = 'workbench' | 'patrika' | 'dasha';
 
@@ -157,8 +158,11 @@ export function NavDrawer({
           </button>
         </nav>
 
-        <div className="p-4 border-t border-slate-100 text-xs text-slate-500">
-          Swiss Ephemeris v2.10.03 · {lang === 'or' ? 'ଅଫଲାଇନ / ସ୍ଥିର' : 'Static / Offline'}
+        <div className="p-3 border-t border-slate-100 space-y-2.5">
+          <PWAInstallButton lang={lang} variant="drawer" />
+          <div className="px-1 text-xs text-slate-500">
+            ଜ୍ୟୋତିଷ ଗଣନା · Swiss Ephemeris v2.10.03
+          </div>
         </div>
       </aside>
     </div>

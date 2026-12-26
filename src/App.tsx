@@ -35,6 +35,8 @@ import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
 import { VimshottariDashaView } from './components/VimshottariDashaView.tsx';
 import { PanjikaDayStrip } from './components/PanjikaDayStrip.tsx';
 import { YogaDetailsSection } from './components/YogaDetailsSection.tsx';
+import { OfflineIndicator } from './components/OfflineIndicator.tsx';
+import { PWAInstallButton } from './components/PWAInstallButton.tsx';
 import { PATRIKA_TEXT } from './shared/patrikaI18n.ts';
 import { loadPersonProfiles } from './shared/profiles.ts';
 
@@ -1487,14 +1489,18 @@ export default function App() {
       </main>
 
       <footer className="no-print border-t border-slate-200 bg-white mt-8">
-        <div className="max-w-[1280px] mx-auto px-5 py-5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-5 py-5 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-3">
           <span>{t.footerText}</span>
-          <span>
-            {lang === 'or' ? 'ଓଡ଼ିଆ ଓ English' : 'Odia & English'} ·{' '}
-            {useOdiaDigits ? '୧୨୩' : '123'}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <PWAInstallButton lang={lang} variant="compact" />
+            <span>
+              {lang === 'or' ? 'ଓଡ଼ିଆ ଓ English' : 'Odia & English'} ·{' '}
+              {useOdiaDigits ? '୧୨୩' : '123'}
+            </span>
+          </div>
         </div>
       </footer>
+      <OfflineIndicator lang={lang} />
     </div>
   );
 }

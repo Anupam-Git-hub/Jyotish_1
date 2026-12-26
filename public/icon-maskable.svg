@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C2410C" />
+      <stop offset="100%" stop-color="#7C2D12" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FEF3C7" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed solid gradient canvas for Android maskable safe-zone -->
+  <rect x="0" y="0" width="512" height="512" fill="url(#bg)" />
+
+  <!-- Purba Bharatiya 3x3 Lagna Chakra scaled safely inside central 80% circle (288x288 centered) -->
+  <g transform="translate(112, 112)" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <rect x="0" y="0" width="288" height="288" rx="12" stroke-width="13" />
+
+    <line x1="96" y1="0" x2="96" y2="288" stroke-width="9" />
+    <line x1="192" y1="0" x2="192" y2="288" stroke-width="9" />
+    <line x1="0" y1="96" x2="288" y2="96" stroke-width="9" />
+    <line x1="0" y1="192" x2="288" y2="192" stroke-width="9" />
+
+    <line x1="0" y1="0" x2="96" y2="96" stroke-width="9" />
+    <line x1="288" y1="0" x2="192" y2="96" stroke-width="9" />
+    <line x1="0" y1="288" x2="96" y2="192" stroke-width="9" />
+    <line x1="288" y1="288" x2="192" y2="192" stroke-width="9" />
+
+    <rect x="100" y="100" width="88" height="88" rx="5" fill="#7C2D12" stroke="none" />
+
+    <g transform="translate(144, 144)" fill="url(#gold)" stroke="none">
+      <polygon points="0,-30 8,-10 30,0 8,10 0,30 -8,10 -30,0 -8,-10" />
+      <polygon points="0,-21 5,-5 21,0 5,5 0,21 -5,5 -21,0 -5,-5" transform="rotate(45)" opacity="0.88" />
+      <circle cx="0" cy="0" r="6" fill="#7C2D12" />
+    </g>
+  </g>
+</svg>

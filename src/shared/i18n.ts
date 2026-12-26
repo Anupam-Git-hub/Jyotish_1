@@ -263,7 +263,7 @@ export const SOURCE_LABELS: Record<EphemerisSource, { or: string; en: string }> 
 
 export const UI_TEXT = {
   or: {
-    brand: 'ପୂର୍ବ ଭାରତୀୟ ଲଗ୍ନ ଚକ୍ର',
+    brand: 'ଜ୍ୟୋତିଷ ଗଣନା',
     navChart: 'ଲଗ୍ନ ଚକ୍ର',
     navTable: 'ଗ୍ରହ ସ୍ପଷ୍ଟ',
     navAstro: 'ଜ୍ୟୋତିର୍ଗଣନା',
@@ -364,11 +364,11 @@ export const UI_TEXT = {
     emptyChart: 'ଚକ୍ର ଦେଖିବା ପାଇଁ ତଥ୍ୟ ଦେଇ “ଚକ୍ର ନିର୍ମାଣ” ଦବାନ୍ତୁ।',
     nowBtn: 'ବର୍ତ୍ତମାନ ସମୟ',
     resetOffset: 'ଶୂନ୍ୟ କରନ୍ତୁ',
-    footerText: 'ପୂର୍ବ ଭାରତୀୟ ଲଗ୍ନ ଚକ୍ର · NASA JPL Horizons ଦୃକ୍ ଏଫିମେରିସ୍ ଓ Meeus ଚନ୍ଦ୍ରପାତ ଗଣନା',
+    footerText: 'ଜ୍ୟୋତିଷ ଗଣନା · Swiss Ephemeris ଓ NASA JPL Horizons ଦୃକ୍ ଏଫିମେରିସ୍',
     cacheInfo: 'କ୍ୟାଶ୍',
   },
   en: {
-    brand: 'Purba Bharatiya Lagna',
+    brand: 'ଜ୍ୟୋତିଷ ଗଣନା',
     navChart: 'Lagna Chart',
     navTable: 'Positions',
     navAstro: 'Parameters',
