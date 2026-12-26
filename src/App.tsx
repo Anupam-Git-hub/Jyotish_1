@@ -448,20 +448,20 @@ export default function App() {
 
       {/* Strict 3-Zone Top Bar Contract with Left Hamburger Trigger */}
       <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-5 h-16 flex items-center justify-between gap-4 sm:gap-8">
-          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-8">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 md:flex-initial">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={PATRIKA_TEXT[lang].menuOpenLabel}
-              className="w-10 h-10 -ml-1.5 rounded-md flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+              className="w-9 h-9 sm:w-10 sm:h-10 -ml-1 rounded-md flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
             >
               <Menu className="w-5 h-5" />
             </button>
             <button
               type="button"
               onClick={() => setActiveView('workbench')}
-              className="text-base sm:text-lg font-bold tracking-tight text-slate-900 font-display-odia whitespace-nowrap shrink-0 cursor-pointer"
+              className="text-[15px] sm:text-lg font-bold tracking-tight text-slate-900 font-display-odia truncate text-left min-w-0 cursor-pointer"
             >
               {t.brand}
             </button>
@@ -529,22 +529,22 @@ export default function App() {
               }
             }}
             disabled={activeView === 'workbench' && isBusy}
-            className="px-4 py-2 text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+            className="px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 sm:gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
           >
             {activeView === 'workbench' && isBusy ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
             ) : (
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
             )}
             <span>
               {activeView === 'patrika'
                 ? lang === 'or'
-                  ? 'ଲଗ୍ନ ଚକ୍ର ଅଦ୍ୟତନ'
-                  : 'Update Chart'
+                  ? 'ଅଦ୍ୟତନ'
+                  : 'Update'
                 : activeView === 'dasha'
                   ? lang === 'or'
                     ? 'ଦଶା ଗଣନା'
-                    : 'Calculate Dasha'
+                    : 'Calculate'
                   : isBusy
                     ? t.generatingBtn
                     : t.generateBtn}
@@ -553,7 +553,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-5 py-8 space-y-10 patrika-print-root">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-5 py-5 sm:py-8 space-y-8 sm:space-y-10 patrika-print-root">
         {activeView === 'patrika' && (
           <PersonPatrikaView
             lang={lang}
@@ -596,14 +596,14 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-4">
               {/* Engine Window Switcher: NASA JPL / Swiss Ephemeris / Compare */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
                 <span className="text-xs text-slate-500 whitespace-nowrap">
                   {t.windowLabel}
                 </span>
                 <div
                   role="group"
                   aria-label={t.windowLabel}
-                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
+                  className="inline-flex flex-wrap p-0.5 bg-slate-200/80 rounded-md max-w-full"
                 >
                   {([
                     { id: 'swiss', label: t.windowSwiss },
@@ -614,7 +614,7 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => handleWindowSwitch(item.id)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         activeWindow === item.id
                           ? 'bg-white text-[#C2410C] shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -697,14 +697,14 @@ export default function App() {
               </div>
 
               {/* Rahu/Ketu Node Mode Toggle */}
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 max-w-full">
                 <span className="text-xs text-slate-500 whitespace-nowrap">
                   {t.nodeViewLabel}
                 </span>
                 <div
                   role="group"
                   aria-label={t.nodeViewLabel}
-                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
+                  className="inline-flex flex-wrap p-0.5 bg-slate-200/80 rounded-md max-w-full"
                 >
                   {(['both', 'mean', 'true'] as const).map((mode) => (
                     <button
@@ -743,7 +743,7 @@ export default function App() {
 
             {/* Export Actions */}
             {chart && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleExportSvg}
@@ -819,8 +819,8 @@ export default function App() {
             </div>
 
             {/* Date & Time */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <label
                   htmlFor="input-date"
                   className="block text-xs font-medium text-slate-700 mb-1"
@@ -833,10 +833,10 @@ export default function App() {
                   value={form.date}
                   onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
                   required
-                  className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                  className="w-full min-w-0 px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="input-time"
                   className="block text-xs font-medium text-slate-700 mb-1"
@@ -850,7 +850,7 @@ export default function App() {
                   value={form.time}
                   onChange={(e) => setForm((p) => ({ ...p, time: e.target.value }))}
                   required
-                  className="w-full px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                  className="w-full min-w-0 px-3 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
                 />
               </div>
             </div>

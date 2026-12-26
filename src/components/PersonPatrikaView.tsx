@@ -34,6 +34,11 @@ import {
   type PersonProfile,
 } from '../shared/profiles.ts';
 import { JanmaPatrikaSheet } from './JanmaPatrikaSheet.tsx';
+import {
+  PATRIKA_BASE_HEIGHT,
+  PATRIKA_BASE_WIDTH,
+  ScaledPatrikaPreview,
+} from './ScaledPatrikaPreview.tsx';
 
 interface PersonPatrikaViewProps {
   lang: Language;
@@ -285,6 +290,8 @@ export function PersonPatrikaView({
       await document.fonts.ready;
     }
     const baseOpts = {
+      width: PATRIKA_BASE_WIDTH,
+      height: PATRIKA_BASE_HEIGHT,
       quality: 0.96,
       pixelRatio: 2,
       backgroundColor: '#FBF9F5',
@@ -463,11 +470,11 @@ export function PersonPatrikaView({
             </div>
 
             {/* Node Mode Toggle */}
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
               <span className="text-xs text-slate-500 whitespace-nowrap">
                 {L.nodeLabel}
               </span>
-              <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
+              <div className="inline-flex flex-wrap p-0.5 bg-slate-200/80 rounded-md max-w-full">
                 {(['both', 'mean', 'true'] as const).map((mode) => (
                   <button
                     key={mode}
@@ -564,11 +571,11 @@ export function PersonPatrikaView({
       </section>
 
       {/* Main Split: Manual Form + Lagna Inputs (LEFT) | Single-Page A4 Sheet Preview (RIGHT) */}
-      <section className="grid grid-cols-1 xl:grid-cols-[430px_1fr] gap-7 items-start print:block print:gap-0">
+      <section className="grid grid-cols-1 xl:grid-cols-[410px_1fr] gap-6 items-start print:block print:gap-0">
         {/* LEFT Column (Hidden on Print) */}
         <div id="patrika-form" className="no-print space-y-5">
           {/* 1. Manual Fields Card */}
-          <div className="bg-white border border-slate-200 rounded-md p-5 space-y-4">
+          <div className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-semibold text-slate-900 font-display-odia">
                 {L.formManualHeading}
@@ -689,8 +696,8 @@ export function PersonPatrikaView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <label
                   htmlFor="patrika-date"
                   className="block text-xs font-medium text-slate-700 mb-1"
@@ -705,10 +712,10 @@ export function PersonPatrikaView({
                     setProfile((prev) => ({ ...prev, date: e.target.value }))
                   }
                   required
-                  className="w-full px-2.5 py-1.5 text-sm font-data bg-white border border-slate-300 rounded-md"
+                  className="w-full min-w-0 px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="patrika-time"
                   className="block text-xs font-medium text-slate-700 mb-1"
@@ -724,13 +731,13 @@ export function PersonPatrikaView({
                     setProfile((prev) => ({ ...prev, time: e.target.value }))
                   }
                   required
-                  className="w-full px-2.5 py-1.5 text-sm font-data bg-white border border-slate-300 rounded-md"
+                  className="w-full min-w-0 px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="min-w-0">
                 <label
                   htmlFor="patrika-lat"
                   className="block text-xs font-medium text-slate-700 mb-1"
@@ -772,7 +779,7 @@ export function PersonPatrikaView({
                   className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
                 />
               </div>
-              <div>
+              <div className="col-span-2 sm:col-span-1 min-w-0">
                 <label
                   htmlFor="patrika-tz"
                   className="block text-xs font-medium text-slate-700 mb-1"
@@ -936,10 +943,10 @@ export function PersonPatrikaView({
           </div>
         </div>
 
-        {/* RIGHT Column: Single-Page A4 Portrait Janma Patrika Preview */}
-        <div className="min-w-0 w-full overflow-x-auto pb-2 print:overflow-visible print:pb-0 print:m-0">
-          <div className="flex justify-center print:block">
-            {chart ? (
+        {/* RIGHT Column: Auto-Scaled Single-Page A4 Portrait Janma Patrika Preview */}
+        <div className="min-w-0 w-full print:overflow-visible print:p-0 print:m-0">
+          {chart ? (
+            <ScaledPatrikaPreview lang={lang}>
               <JanmaPatrikaSheet
                 profile={profile}
                 chart={chart}
@@ -951,13 +958,13 @@ export function PersonPatrikaView({
                 onSelectBody={setSelectedBodyId}
                 sheetRef={sheetRef}
               />
-            ) : (
-              <div className="w-full max-w-[794px] aspect-[210/297] bg-[#FBF9F5] border border-slate-200 rounded-md flex items-center justify-center gap-2 text-sm text-slate-500">
-                <Loader2 className="w-5 h-5 animate-spin text-[#C2410C]" />
-                <span>{L.updatingChartBtn}</span>
-              </div>
-            )}
-          </div>
+            </ScaledPatrikaPreview>
+          ) : (
+            <div className="w-full max-w-[794px] mx-auto aspect-[210/297] bg-[#FBF9F5] border border-slate-200 rounded-md flex items-center justify-center gap-2 text-sm text-slate-500">
+              <Loader2 className="w-5 h-5 animate-spin text-[#C2410C]" />
+              <span>{L.updatingChartBtn}</span>
+            </div>
+          )}
         </div>
       </section>
     </div>

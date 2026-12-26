@@ -384,8 +384,8 @@ export function VimshottariDashaView({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-w-0">
               <label
                 htmlFor="dasha-date"
                 className="block text-xs font-medium text-slate-700 mb-1"
@@ -398,10 +398,10 @@ export function VimshottariDashaView({
                 value={form.date}
                 onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
                 required
-                className="w-full px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                className="w-full min-w-0 px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="dasha-time"
                 className="block text-xs font-medium text-slate-700 mb-1"
@@ -415,13 +415,13 @@ export function VimshottariDashaView({
                 value={form.time}
                 onChange={(e) => setForm((p) => ({ ...p, time: e.target.value }))}
                 required
-                className="w-full px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
+                className="w-full min-w-0 px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="min-w-0">
               <label
                 htmlFor="dasha-lat"
                 className="block text-xs font-medium text-slate-700 mb-1"
@@ -459,7 +459,7 @@ export function VimshottariDashaView({
                 className="w-full px-2 py-2 text-xs font-data bg-white border border-slate-300 rounded-md"
               />
             </div>
-            <div>
+            <div className="col-span-2 sm:col-span-1 min-w-0">
               <label
                 htmlFor="dasha-tz"
                 className="block text-xs font-medium text-slate-700 mb-1"

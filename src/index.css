@@ -127,6 +127,21 @@ input[type="range"].calibration-slider::-moz-range-thumb {
     margin-bottom: 0 !important;
   }
 
+  .patrika-scale-outer {
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .patrika-scale-inner {
+    width: auto !important;
+    height: auto !important;
+    transform: none !important;
+    margin-left: 0 !important;
+  }
+
   .patrika-sheet-frame {
     box-shadow: none !important;
     border-radius: 0 !important;

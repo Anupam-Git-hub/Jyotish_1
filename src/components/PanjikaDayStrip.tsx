@@ -140,7 +140,7 @@ export function PanjikaDayStrip({
         <h2 className="text-lg font-semibold text-slate-900 font-display-odia">
           {l.heading}
         </h2>
-        <div className="text-xs text-slate-500 font-data flex items-center gap-2">
+        <div className="text-xs text-slate-500 font-data flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>
             {d(date)} · UTC{tzSign}
             {d(tzOffsetHours)}

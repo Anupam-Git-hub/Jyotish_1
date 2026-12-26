@@ -270,7 +270,7 @@ export function JanmaPatrikaSheet({
     <div
       id="patrika-sheet"
       ref={sheetRef}
-      className="patrika-sheet-frame relative w-[760px] max-w-none lg:max-w-[794px] lg:w-full aspect-[210/297] bg-[#FBF9F5] text-slate-900 shadow-sm p-3.5 sm:p-4 flex flex-col box-border"
+      className="patrika-sheet-frame relative w-[794px] h-[1123px] max-w-none bg-[#FBF9F5] text-slate-900 shadow-sm p-4 flex flex-col box-border"
     >
       {/* Outer Vermilion Archival Border */}
       <div className="relative flex-1 border-[2px] border-[#9A3412] p-1.5 flex flex-col min-h-0">
