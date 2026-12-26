@@ -4,7 +4,7 @@
  */
 export const PATRIKA_LABELS_OR = {
   invocation: 'ଓଁ ଶ୍ରୀ ଶୁଭମସ୍ତୁ',
-  invocationPrayer: 'ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ଯ୍ୟକୋଟି ସମପ୍ରଭ, ନିର୍ବିଘ୍ନଂ କୁର ମେ ଦେବ ସର୍ବ କାର୍ଯ୍ୟେଷୁ ସର୍ବଦା।',
+  invocationPrayer: '|| ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ଯ୍ୟକୋଟି ସମପ୍ରଭ, ନିର୍ବିଘ୍ନଂ କୁରୁ ମେ ଦେବ ସର୍ବକାର୍ଯ୍ୟେଷୁ ସର୍ବଦା ||',
   docTitle: 'ଜନ୍ମ ପତ୍ରିକା',
   chartHeading: 'ଜନ୍ମ ଲଗ୍ନ ଚକ୍ର',
   chartSourceCaption: 'Swiss Ephemeris ଗଣିତ ପୂର୍ବ ଭାରତୀୟ ଲଗ୍ନ ଚକ୍ର',
@@ -30,6 +30,7 @@ export const PATRIKA_LABELS_OR = {
   fieldAuspiciousName: 'ଶିଶୁର ଶୁଭାନାମ (ଆଦ୍ୟାକ୍ଷର)',
   fieldGender: 'ଶିଶୁ ଲିଙ୍ଗ',
   fieldRemedies: 'ପ୍ରତିକାର',
+  fieldGanaka: 'ଗଣକ (ନାମ / ସ୍ୱାକ୍ଷର)',
 
   // Placeholders
   phBirthCentury: 'ଯଥା: ୧୯୪୮ ଶକାବ୍ଦ',
@@ -52,6 +53,7 @@ export const PATRIKA_LABELS_OR = {
   phAuspiciousName: 'ଯଥା: କ / କୃଷ୍ଣ',
   phGender: 'ଯଥା: ପୁରୁଷ / ସ୍ତ୍ରୀ',
   phRemedies: 'ପ୍ରତିକାର, ଶାନ୍ତି ପାଠ, ଦାନ, ରତ୍ନ ବା ମନ୍ତ୍ର ବିବରଣୀ ଏଠାରେ ଲେଖନ୍ତୁ...',
+  phGanaka: 'ଗଣକ / ଜ୍ୟୋତିଷଙ୍କ ନାମ (ଇଚ୍ଛାଧୀନ)',
 
   // Workspace UI
   pageEyebrow: 'ପାରମ୍ପରିକ ଓଡ଼ିଆ ଜନ୍ମ ପତ୍ରିକା · ଏକକ A4 ପୃଷ୍ଠା',
@@ -70,6 +72,8 @@ export const PATRIKA_LABELS_OR = {
   updatingChartBtn: 'ଗଣନା ଚାଲିଛି...',
   saveProfileBtn: 'ସଂରକ୍ଷଣ',
   newProfileBtn: 'ନୂଆ',
+  fillFromChartBtn: 'ଚକ୍ରରୁ ପୂରଣ',
+  fillFromChartDone: 'ତାରିଖ, ସମୟ, ବାର, ଲଗ୍ନ, ନକ୍ଷତ୍ର, ରାଶି ଓ ଆରମ୍ଭ ମହାଦଶା ପୂରଣ ହେଲା (ସବୁକିଛି ପରିବର୍ତ୍ତନଯୋଗ୍ୟ)।',
   savedProfilesTitle: 'ସଂରକ୍ଷିତ ପତ୍ରିକା',
   savedProfilesEmpty: 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ପତ୍ରିକା ସଂରକ୍ଷିତ ହୋଇନାହିଁ।',
   deleteLabel: 'ହଟାନ୍ତୁ',

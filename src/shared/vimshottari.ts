@@ -11,6 +11,8 @@ export type DashaLordId =
   | 'saturn'
   | 'mercury';
 
+export type SubDashaLevel = 3 | 4 | 5;
+
 export interface DashaLordSpec {
   id: DashaLordId;
   years: number;
@@ -35,17 +37,27 @@ export const VIMSHOTTARI_TOTAL_YEARS = 120;
 const SOLAR_YEAR_MS = 365.25 * 24 * 3600 * 1000;
 const NAKSHATRA_SPAN_DEG = 360 / 27; // 13°20'
 
-export interface AntardashaPeriod {
+export interface DashaPeriodBase {
   id: string;
-  mahadashaLord: DashaLordId;
   lordId: DashaLordId;
   startDate: Date;
   endDate: Date;
   startIso: string;
   endIso: string;
   durationYears: number;
+  durationMs: number;
+  theoreticalStartMs: number;
+  fullDurationMs: number;
   isActive: boolean;
   isPartialAtBirth: boolean;
+}
+
+export interface SubDashaPeriod extends DashaPeriodBase {
+  level: SubDashaLevel;
+}
+
+export interface AntardashaPeriod extends DashaPeriodBase {
+  mahadashaLord: DashaLordId;
 }
 
 export interface MahadashaPeriod {
@@ -63,6 +75,7 @@ export interface MahadashaPeriod {
 }
 
 export interface VimshottariResult {
+  birthUtcMs: number;
   birthNakshatraIndex: number; // 0..26
   birthPada: number; // 1..4
   startingLord: DashaLordId;
@@ -75,11 +88,40 @@ export interface VimshottariResult {
   yearLengthDays: number;
 }
 
+export interface ActiveDashaChain {
+  md: MahadashaPeriod | null;
+  ad: AntardashaPeriod | null;
+  pd: SubDashaPeriod | null;
+  sd: SubDashaPeriod | null;
+  pr: SubDashaPeriod | null;
+}
+
 export function formatIsoDateLocal(date: Date): string {
   const y = date.getUTCFullYear();
   const m = String(date.getUTCMonth() + 1).padStart(2, '0');
   const d = String(date.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/**
+ * Formats a UTC Date shifted into the chart's fixed timezone offset (hours).
+ * Use 'none' for YYYY-MM-DD, 'hm' for Sookshma, and 'hms' for Prana Dasha.
+ */
+export function formatDashaTimestamp(
+  date: Date,
+  tzOffsetHours: number,
+  timeMode: 'none' | 'hm' | 'hms' = 'none'
+): string {
+  const shifted = new Date(date.getTime() + Math.round(tzOffsetHours * 3600 * 1000));
+  const y = shifted.getUTCFullYear();
+  const mo = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const da = String(shifted.getUTCDate()).padStart(2, '0');
+  if (timeMode === 'none') return `${y}-${mo}-${da}`;
+  const hh = String(shifted.getUTCHours()).padStart(2, '0');
+  const mi = String(shifted.getUTCMinutes()).padStart(2, '0');
+  if (timeMode === 'hm') return `${y}-${mo}-${da} ${hh}:${mi}`;
+  const ss = String(shifted.getUTCSeconds()).padStart(2, '0');
+  return `${y}-${mo}-${da} ${hh}:${mi}:${ss}`;
 }
 
 export function formatDurationYMD(
@@ -107,6 +149,92 @@ export function formatDurationYMD(
 }
 
 /**
+ * Formats durations cleanly across all 5 Vimshottari levels (years down to minutes/seconds).
+ */
+export function formatDurationSmart(
+  durationMs: number,
+  labels: { y: string; m: string; d: string; h: string; min: string; s: string }
+): string {
+  const safeMs = Math.max(0, durationMs);
+  const dayMs = 24 * 3600 * 1000;
+  if (safeMs >= 30 * dayMs) {
+    return formatDurationYMD(safeMs / SOLAR_YEAR_MS, labels);
+  }
+  const totalSeconds = Math.round(safeMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+
+  if (days > 0) {
+    return hours > 0 ? `${days}${labels.d} ${hours}${labels.h}` : `${days}${labels.d}`;
+  }
+  if (hours > 0) {
+    return mins > 0 ? `${hours}${labels.h} ${mins}${labels.min}` : `${hours}${labels.h}`;
+  }
+  if (mins > 0) {
+    return secs > 0 ? `${mins}${labels.min} ${secs}${labels.s}` : `${mins}${labels.min}`;
+  }
+  return `${secs}${labels.s}`;
+}
+
+/**
+ * Lazily computes the 9 exact sub-periods for any parent Dasha node:
+ * - Level 3: Pratyantardasha (inside an Antardasha)
+ * - Level 4: Sookshma Dasha (inside a Pratyantardasha)
+ * - Level 5: Prana Dasha (inside a Sookshma Dasha)
+ */
+export function computeSubDashas(
+  parent: DashaPeriodBase,
+  level: SubDashaLevel,
+  birthUtcMs: number,
+  referenceNowMs: number = Date.now()
+): SubDashaPeriod[] {
+  const startIdx = VIMSHOTTARI_ORDER.findIndex((item) => item.id === parent.lordId);
+  if (startIdx < 0) return [];
+
+  const levelPrefix = level === 3 ? 'pd' : level === 4 ? 'sd' : 'pr';
+  const results: SubDashaPeriod[] = [];
+  let cursorMs = parent.theoreticalStartMs;
+
+  for (let i = 0; i < 9; i++) {
+    const spec = VIMSHOTTARI_ORDER[(startIdx + i) % 9];
+    const fullDurationMs =
+      (parent.fullDurationMs * spec.years) / VIMSHOTTARI_TOTAL_YEARS;
+    const endMs = cursorMs + fullDurationMs;
+
+    // Skip sub-periods that ended completely before birth
+    if (endMs > birthUtcMs + 1000) {
+      const clampedStartMs = Math.max(cursorMs, birthUtcMs);
+      const isPartialAtBirth = clampedStartMs > cursorMs + 1000;
+      const durationMs = Math.max(0, endMs - clampedStartMs);
+      const startDate = new Date(clampedStartMs);
+      const endDate = new Date(endMs);
+
+      results.push({
+        id: `${parent.id}-${levelPrefix}-${i}-${spec.id}`,
+        level,
+        lordId: spec.id,
+        startDate,
+        endDate,
+        startIso: formatIsoDateLocal(startDate),
+        endIso: formatIsoDateLocal(endDate),
+        durationYears: durationMs / SOLAR_YEAR_MS,
+        durationMs,
+        theoreticalStartMs: cursorMs,
+        fullDurationMs,
+        isActive: referenceNowMs >= clampedStartMs && referenceNowMs < endMs,
+        isPartialAtBirth,
+      });
+    }
+
+    cursorMs = endMs;
+  }
+
+  return results;
+}
+
+/**
  * Pure Vimshottari Dasha calculator from sidereal Moon longitude (0..360°) and exact birth UTC Date.
  * Uses the standard 365.25-day Julian/solar year convention.
  */
@@ -130,7 +258,7 @@ export function computeVimshottariDasha(
   let activeMahadashaId: string | null = null;
   let activeAntardashaId: string | null = null;
 
-  // Theoretical start of the birth Mahadasha (before birth) so Antardasha balance is exact
+  // Theoretical start of the birth Mahadasha (before birth) so sub-period balances are exact
   const birthMdTheoreticalStartMs =
     birthUtcMs - startingLordSpec.years * fractionElapsed * SOLAR_YEAR_MS;
 
@@ -156,16 +284,14 @@ export function computeVimshottariDasha(
     for (let j = 0; j < 9; j++) {
       const adSpec = VIMSHOTTARI_ORDER[(mdLordIdx + j) % 9];
       const adFullYears = (spec.years * adSpec.years) / VIMSHOTTARI_TOTAL_YEARS;
-      const adEndMs = adCursorMs + adFullYears * SOLAR_YEAR_MS;
+      const adFullDurationMs = adFullYears * SOLAR_YEAR_MS;
+      const adEndMs = adCursorMs + adFullDurationMs;
 
       // Skip Antardashas that finished completely before birth
       if (adEndMs > birthUtcMs + 1000) {
         const clampedStartMs = Math.max(adCursorMs, birthUtcMs);
         const isPartialAtBirth = clampedStartMs > adCursorMs + 1000;
-        const clampedDurationYears = Math.max(
-          0,
-          (adEndMs - clampedStartMs) / SOLAR_YEAR_MS
-        );
+        const durationMs = Math.max(0, adEndMs - clampedStartMs);
         const adId = `${mdId}-ad-${j}-${adSpec.id}`;
         const isAdActive =
           referenceNowMs >= clampedStartMs && referenceNowMs < adEndMs;
@@ -182,7 +308,10 @@ export function computeVimshottariDasha(
           endDate: adEndDate,
           startIso: formatIsoDateLocal(adStartDate),
           endIso: formatIsoDateLocal(adEndDate),
-          durationYears: clampedDurationYears,
+          durationYears: durationMs / SOLAR_YEAR_MS,
+          durationMs,
+          theoreticalStartMs: adCursorMs,
+          fullDurationMs: adFullDurationMs,
           isActive: isAdActive,
           isPartialAtBirth,
         });
@@ -213,6 +342,7 @@ export function computeVimshottariDasha(
   }
 
   return {
+    birthUtcMs,
     birthNakshatraIndex,
     birthPada,
     startingLord: startingLordSpec.id,
@@ -224,4 +354,32 @@ export function computeVimshottariDasha(
     activeAntardashaId,
     yearLengthDays: 365.25,
   };
+}
+
+/**
+ * Finds the exact active 5-level chain (Mahadasha -> Antardasha -> Pratyantardasha -> Sookshma -> Prana)
+ * covering referenceNowMs (defaults to current time).
+ */
+export function findActiveDashaChain(
+  dasha: VimshottariResult,
+  referenceNowMs: number = Date.now()
+): ActiveDashaChain {
+  const md = dasha.mahadashas.find((m) => m.id === dasha.activeMahadashaId) ?? null;
+  if (!md) return { md: null, ad: null, pd: null, sd: null, pr: null };
+
+  const ad = md.antardashas.find((a) => a.id === dasha.activeAntardashaId) ?? null;
+  if (!ad) return { md, ad: null, pd: null, sd: null, pr: null };
+
+  const pds = computeSubDashas(ad, 3, dasha.birthUtcMs, referenceNowMs);
+  const pd = pds.find((p) => p.isActive) ?? null;
+  if (!pd) return { md, ad, pd: null, sd: null, pr: null };
+
+  const sds = computeSubDashas(pd, 4, dasha.birthUtcMs, referenceNowMs);
+  const sd = sds.find((s) => s.isActive) ?? null;
+  if (!sd) return { md, ad, pd, sd: null, pr: null };
+
+  const prs = computeSubDashas(sd, 5, dasha.birthUtcMs, referenceNowMs);
+  const pr = prs.find((p) => p.isActive) ?? null;
+
+  return { md, ad, pd, sd, pr };
 }

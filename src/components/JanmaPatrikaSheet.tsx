@@ -390,8 +390,18 @@ export function JanmaPatrikaSheet({
           <footer className="shrink-0 pt-1.5 border-t border-[#B45309]/35 flex items-end justify-between text-[10px] text-stone-600">
             <span className="font-display-odia">{L.footerLeft}</span>
             <div className="text-right leading-tight">
-              <div className="text-[11px] font-semibold text-[#7C2D12] font-display-odia mb-0.5">
-                {L.footerGanaka}
+              <div className="text-[11px] font-semibold text-[#7C2D12] font-display-odia mb-1 flex items-baseline justify-end gap-1.5">
+                <span>{L.footerGanaka}:</span>
+                {profile.ganakaName.trim() ? (
+                  <span className="font-medium text-slate-900">
+                    {profile.ganakaName.trim()}
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block min-w-[116px] border-b border-dotted border-stone-500/80"
+                  />
+                )}
               </div>
               <div className="tabular-nums">
                 {L.footerRight}: {d(todayIso)}

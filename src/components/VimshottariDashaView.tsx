@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarCheck,
   ChevronDown,
   ChevronRight,
   FileJson,
@@ -25,9 +26,15 @@ import {
 } from '../shared/i18n.ts';
 import { DASHA_LORD_LABELS, PATRIKA_TEXT } from '../shared/patrikaI18n.ts';
 import {
+  computeSubDashas,
   computeVimshottariDasha,
+  findActiveDashaChain,
+  formatDashaTimestamp,
+  formatDurationSmart,
   formatDurationYMD,
+  type AntardashaPeriod,
   type DashaLordId,
+  type SubDashaPeriod,
 } from '../shared/vimshottari.ts';
 
 interface VimshottariDashaViewProps {
@@ -84,7 +91,13 @@ export function VimshottariDashaView({
   const [chart, setChart] = useState<ChartResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // 5-level interactive accordion expansion state
   const [expandedMdId, setExpandedMdId] = useState<string | null>(null);
+  const [expandedAdId, setExpandedAdId] = useState<string | null>(null);
+  const [expandedPdId, setExpandedPdId] = useState<string | null>(null);
+  const [expandedSdId, setExpandedSdId] = useState<string | null>(null);
 
   const lordLabel = (lordId: DashaLordId) =>
     lang === 'or' ? DASHA_LORD_LABELS[lordId].or : DASHA_LORD_LABELS[lordId].en;
@@ -127,6 +140,7 @@ export function VimshottariDashaView({
           includeNodes: true,
           forceOffline: true,
         });
+        setNowMs(Date.now());
         setChart(result);
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : pt.validationError);
@@ -160,8 +174,13 @@ export function VimshottariDashaView({
     if (!chart || !moonBody) return null;
     const birthMs = Date.parse(chart.utcIso);
     if (!Number.isFinite(birthMs)) return null;
-    return computeVimshottariDasha(moonBody.siderealLon, birthMs);
-  }, [chart, moonBody]);
+    return computeVimshottariDasha(moonBody.siderealLon, birthMs, nowMs);
+  }, [chart, moonBody, nowMs]);
+
+  const activeChain = useMemo(
+    () => (dasha ? findActiveDashaChain(dasha, nowMs) : null),
+    [dasha, nowMs]
+  );
 
   // Expand active Mahadasha by default once calculated
   useEffect(() => {
@@ -170,16 +189,38 @@ export function VimshottariDashaView({
     } else if (dasha?.mahadashas[0]) {
       setExpandedMdId(dasha.mahadashas[0].id);
     }
+    setExpandedAdId(null);
+    setExpandedPdId(null);
+    setExpandedSdId(null);
   }, [dasha]);
 
-  const activeMd = useMemo(
-    () => dasha?.mahadashas.find((m) => m.id === dasha.activeMahadashaId) ?? null,
-    [dasha]
-  );
-  const activeAd = useMemo(() => {
-    if (!activeMd || !dasha?.activeAntardashaId) return null;
-    return activeMd.antardashas.find((a) => a.id === dasha.activeAntardashaId) ?? null;
-  }, [activeMd, dasha]);
+  const handleJumpToCurrent = () => {
+    const freshNow = Date.now();
+    setNowMs(freshNow);
+    if (!dasha) return;
+    const chain = findActiveDashaChain(dasha, freshNow);
+    if (!chain.md) return;
+
+    setExpandedMdId(chain.md.id);
+    setExpandedAdId(chain.ad?.id ?? null);
+    setExpandedPdId(chain.pd?.id ?? null);
+    setExpandedSdId(chain.sd?.id ?? null);
+
+    // Wait a tick for the expanded 5-level DOM to render, then scroll to active node
+    window.setTimeout(() => {
+      const targetId =
+        chain.pr?.id ??
+        chain.sd?.id ??
+        chain.pd?.id ??
+        chain.ad?.id ??
+        chain.md?.id;
+      if (targetId) {
+        document
+          .getElementById(`dasha-node-${targetId}`)
+          ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 60);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,6 +234,15 @@ export function VimshottariDashaView({
       input: chart.input,
       moonSiderealLonDeg: moonBody.siderealLon,
       ayanamsaTotalDeg: chart.ayanamsaTotalDeg,
+      activeChain: activeChain
+        ? {
+            mahadasha: activeChain.md?.lordId,
+            antardasha: activeChain.ad?.lordId,
+            pratyantardasha: activeChain.pd?.lordId,
+            sookshma: activeChain.sd?.lordId,
+            prana: activeChain.pr?.lordId,
+          }
+        : null,
       dasha,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -206,10 +256,206 @@ export function VimshottariDashaView({
     URL.revokeObjectURL(url);
   };
 
+  const tzHours = chart?.input.tzOffsetHours ?? Number(form.tzOffsetHours);
+
   const durUnits = {
     y: pt.dashaYearShort,
     m: pt.dashaMonthShort,
     d: pt.dashaDayShort,
+    h: lang === 'or' ? 'ଘ' : 'h',
+    min: lang === 'or' ? 'ମି' : 'm',
+    s: lang === 'or' ? 'ସେ' : 's',
+  };
+
+  const labels = {
+    pratyantar: lang === 'or' ? 'ପ୍ରତ୍ୟନ୍ତର ଦଶା (୩ୟ ସ୍ତର)' : 'Pratyantardasha (Level 3)',
+    sookshma: lang === 'or' ? 'ସୂକ୍ଷ୍ମ ଦଶା (୪ର୍ଥ ସ୍ତର)' : 'Sookshma Dasha (Level 4)',
+    prana: lang === 'or' ? 'ପ୍ରାଣ ଦଶା (୫ମ ସ୍ତର)' : 'Prana Dasha (Level 5)',
+    jumpCurrent: lang === 'or' ? 'ଆଜିକାର / ବର୍ତ୍ତମାନ ଦଶା' : 'Today / Current Period',
+    drillHint:
+      lang === 'or'
+        ? 'ମହାଦଶା → ଅନ୍ତର୍ଦଶା → ପ୍ରତ୍ୟନ୍ତର → ସୂକ୍ଷ୍ମ → ପ୍ରାଣ ଦଶା ଦେଖିବା ପାଇଁ ପ୍ରତ୍ୟେକ ସ୍ତର ଉପରେ କ୍ଲିକ୍ କରନ୍ତୁ।'
+        : 'Click any row to expand Antardasha → Pratyantardasha → Sookshma → Prana Dasha.',
+    colActiveChain: lang === 'or' ? 'ବର୍ତ୍ତମାନର ୫-ସ୍ତର ଦଶା କ୍ରମ' : 'Active 5-Level Dasha Chain',
+    levelNames:
+      lang === 'or'
+        ? ['ମହାଦଶା', 'ଅନ୍ତର୍ଦଶା', 'ପ୍ରତ୍ୟନ୍ତର', 'ସୂକ୍ଷ୍ମ', 'ପ୍ରାଣ']
+        : ['Mahadasha', 'Antardasha', 'Pratyantar', 'Sookshma', 'Prana'],
+  };
+
+  const renderPranaGrid = (sd: SubDashaPeriod, pathLabel: string) => {
+    if (!dasha) return null;
+    const pranas = computeSubDashas(sd, 5, dasha.birthUtcMs, nowMs);
+    return (
+      <div className="mt-2.5 pt-2.5 border-t border-indigo-200/70">
+        <div className="text-[11px] font-semibold text-indigo-900 mb-2">
+          {pathLabel} — {labels.prana}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+          {pranas.map((pr) => (
+            <div
+              key={pr.id}
+              id={`dasha-node-${pr.id}`}
+              className={`px-2.5 py-2 rounded border text-[11px] flex flex-col gap-0.5 ${
+                pr.isActive
+                  ? 'bg-indigo-50 border-indigo-700 text-indigo-950'
+                  : 'bg-white border-stone-200 text-stone-700'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 font-semibold font-display-odia">
+                <span>{lordLabel(pr.lordId)}</span>
+                {pr.isActive && (
+                  <span className="text-[10px] text-indigo-800">
+                    {pt.dashaCurrentTag}
+                  </span>
+                )}
+              </div>
+              <div className="font-data text-[10px] text-stone-600 leading-snug">
+                {d(formatDashaTimestamp(pr.startDate, tzHours, 'hms'))}
+              </div>
+              <div className="font-data text-[10px] text-stone-600 leading-snug">
+                → {d(formatDashaTimestamp(pr.endDate, tzHours, 'hms'))}
+              </div>
+              <div className="font-data text-[10px] text-stone-500">
+                {d(formatDurationSmart(pr.durationMs, durUnits))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderSookshmaList = (pd: SubDashaPeriod, pathLabel: string) => {
+    if (!dasha) return null;
+    const sookshmas = computeSubDashas(pd, 4, dasha.birthUtcMs, nowMs);
+    return (
+      <div className="mt-2.5 pt-2.5 border-t border-amber-200/80">
+        <div className="text-[11px] font-semibold text-[#7C2D12] mb-2">
+          {pathLabel} — {labels.sookshma}
+        </div>
+        <div className="space-y-1.5">
+          {sookshmas.map((sd) => {
+            const isSdOpen = expandedSdId === sd.id;
+            const sdLabel = `${pathLabel} / ${lordLabel(sd.lordId)}`;
+            return (
+              <div
+                key={sd.id}
+                id={`dasha-node-${sd.id}`}
+                className={`rounded border transition-colors ${
+                  sd.isActive
+                    ? 'bg-amber-50/70 border-[#B45309]'
+                    : 'bg-white border-stone-200'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpandedSdId((curr) => (curr === sd.id ? null : sd.id));
+                  }}
+                  className="w-full px-3 py-2 text-left flex flex-wrap items-center justify-between gap-2 text-xs cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-semibold font-display-odia text-slate-900">
+                    {isSdOpen ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-[#B45309] shrink-0 no-print" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0 no-print" />
+                    )}
+                    <span>{lordLabel(sd.lordId)}</span>
+                    {sd.isActive && (
+                      <span className="text-[10px] text-[#B45309]">
+                        {pt.dashaCurrentTag}
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-data text-[10.5px] text-stone-600">
+                    {d(formatDashaTimestamp(sd.startDate, tzHours, 'hm'))} →{' '}
+                    {d(formatDashaTimestamp(sd.endDate, tzHours, 'hm'))}
+                  </span>
+                  <span className="font-data text-[10.5px] text-stone-500">
+                    {d(formatDurationSmart(sd.durationMs, durUnits))}
+                  </span>
+                </button>
+                {isSdOpen && (
+                  <div className="px-3 pb-3">{renderPranaGrid(sd, sdLabel)}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const renderPratyantarList = (
+    ad: AntardashaPeriod,
+    mdLord: DashaLordId
+  ) => {
+    if (!dasha) return null;
+    const pathLabel = `${lordLabel(mdLord)} / ${lordLabel(ad.lordId)}`;
+    const pratyantars = computeSubDashas(ad, 3, dasha.birthUtcMs, nowMs);
+    return (
+      <div className="mt-2.5 pt-2.5 border-t border-stone-200">
+        <div className="text-[11px] font-semibold text-stone-700 mb-2">
+          {pathLabel} — {labels.pratyantar}
+        </div>
+        <div className="space-y-1.5">
+          {pratyantars.map((pd) => {
+            const isPdOpen = expandedPdId === pd.id;
+            const pdLabel = `${pathLabel} / ${lordLabel(pd.lordId)}`;
+            return (
+              <div
+                key={pd.id}
+                id={`dasha-node-${pd.id}`}
+                className={`rounded border transition-colors ${
+                  pd.isActive
+                    ? 'bg-orange-50/70 border-[#C2410C]/80'
+                    : 'bg-[#FCFBF8] border-stone-200'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setExpandedPdId((curr) => {
+                      const next = curr === pd.id ? null : pd.id;
+                      if (next !== curr) setExpandedSdId(null);
+                      return next;
+                    });
+                  }}
+                  className="w-full px-3 py-2 text-left flex flex-wrap items-center justify-between gap-2 text-xs cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-semibold font-display-odia text-slate-900">
+                    {isPdOpen ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-[#C2410C] shrink-0 no-print" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0 no-print" />
+                    )}
+                    <span>{lordLabel(pd.lordId)}</span>
+                    {pd.isActive && (
+                      <span className="text-[10px] text-[#C2410C]">
+                        {pt.dashaCurrentTag}
+                      </span>
+                    )}
+                  </span>
+                  <span className="font-data text-[11px] text-stone-600">
+                    {d(formatDashaTimestamp(pd.startDate, tzHours, 'none'))} →{' '}
+                    {d(formatDashaTimestamp(pd.endDate, tzHours, 'none'))}
+                  </span>
+                  <span className="font-data text-[11px] text-stone-500">
+                    {d(formatDurationSmart(pd.durationMs, durUnits))}
+                  </span>
+                </button>
+                {isPdOpen && (
+                  <div className="px-3 pb-3">{renderSookshmaList(pd, pdLabel)}</div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -219,16 +465,16 @@ export function VimshottariDashaView({
         <div className="max-w-3xl">
           <p className="text-xs font-medium text-[#9A3412]">
             {lang === 'or'
-              ? 'Swiss Ephemeris ଆଧାରିତ · ୧୨୦ ବର୍ଷ ବିଂଶୋତ୍ତରୀ ଦଶା'
-              : 'Swiss Ephemeris Static Engine · 120-Year Vimshottari Cycle'}
+              ? 'Swiss Ephemeris ଆଧାରିତ · ୫-ସ୍ତର ୧୨୦ ବର୍ଷ ବିଂଶୋତ୍ତରୀ ଦଶା'
+              : 'Swiss Ephemeris Static Engine · 5-Level 120-Year Vimshottari Cycle'}
           </p>
           <h1 className="mt-1.5 text-[clamp(1.6rem,2.8vw,2.25rem)] font-bold leading-tight text-slate-900 font-display-odia">
             {pt.menuDashaTitle}
           </h1>
           <p className="mt-2 text-sm text-slate-600 max-w-2xl leading-relaxed">
             {lang === 'or'
-              ? 'ଜନ୍ମ ତାରିଖ, ସମୟ ଓ ସ୍ଥାନ ଦେଇ ଚନ୍ଦ୍ରଙ୍କ ନିରୟନ ସ୍ପଷ୍ଟ ଆଧାରରେ ମହାଦଶା, ଜନ୍ମ ସମୟର ଦଶା ଶେଷ ଏବଂ ସମ୍ପୂର୍ଣ୍ଣ ଅନ୍ତର୍ଦଶା ବିବରଣୀ ଦେଖନ୍ତୁ।'
-              : 'Calculate complete 120-year Mahadasha balances and exact Antardasha sub-periods from Swiss Ephemeris sidereal Moon longitude.'}
+              ? 'ଚନ୍ଦ୍ରଙ୍କ ନିରୟନ ସ୍ପଷ୍ଟ ଆଧାରରେ ମହାଦଶା, ଅନ୍ତର୍ଦଶା, ପ୍ରତ୍ୟନ୍ତର, ସୂକ୍ଷ୍ମ ଓ ପ୍ରାଣ ଦଶା ପର୍ଯ୍ୟନ୍ତ ସଠିକ୍ ସମୟ ଗଣନା କରନ୍ତୁ।'
+              : 'Drill down through all 5 Vimshottari levels — Mahadasha, Antardasha, Pratyantardasha, Sookshma, and Prana Dasha — with exact timezone-adjusted dates and times.'}
           </p>
         </div>
 
@@ -297,7 +543,16 @@ export function VimshottariDashaView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleJumpToCurrent}
+              disabled={!dasha || !activeChain?.md}
+              className="px-3 py-1.5 text-xs font-semibold text-[#9A3412] bg-orange-50 border border-[#C2410C]/40 hover:bg-orange-100 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <CalendarCheck className="w-3.5 h-3.5" />
+              <span>{labels.jumpCurrent}</span>
+            </button>
             <button
               type="button"
               onClick={handleExportJson}
@@ -599,7 +854,7 @@ export function VimshottariDashaView({
               <span>{loading ? t.swissComputing : t.emptyChart}</span>
             </div>
           ) : (
-            <div className="bg-[#FBF9F5] border border-[#9A3412]/35 rounded-md p-5 sm:p-6 space-y-5">
+            <div className="bg-[#FBF9F5] border border-[#9A3412]/35 rounded-md p-4 sm:p-6 space-y-5">
               {/* Printable Title Header */}
               <div className="border-b border-[#B45309]/35 pb-4 flex flex-wrap items-baseline justify-between gap-2">
                 <div>
@@ -619,7 +874,7 @@ export function VimshottariDashaView({
               </div>
 
               {/* Astronomical Moon & Balance Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px bg-[#B45309]/25 border border-[#B45309]/30 rounded overflow-hidden">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-[#B45309]/25 border border-[#B45309]/30 rounded overflow-hidden">
                 <div className="bg-white/85 p-3.5">
                   <div className="text-[11px] text-stone-500">{pt.labelJanmaRashi}</div>
                   <div className="mt-0.5 text-sm font-bold text-slate-900 font-display-odia">
@@ -657,24 +912,63 @@ export function VimshottariDashaView({
                     {d(formatDurationYMD(dasha.balanceYears, durUnits))}
                   </div>
                 </div>
-
-                <div className="bg-white/85 p-3.5">
-                  <div className="text-[11px] text-stone-500">{pt.dashaActiveLabel}</div>
-                  <div className="mt-0.5 text-sm font-bold text-[#1E3A8A] font-display-odia">
-                    {activeMd ? lordLabel(activeMd.lordId) : '—'}
-                    {activeAd ? ` / ${lordLabel(activeAd.lordId)}` : ''}
-                  </div>
-                  {activeAd && (
-                    <div className="text-[11px] font-data text-stone-600">
-                      {d(activeAd.startIso)} → {d(activeAd.endIso)}
-                    </div>
-                  )}
-                </div>
               </div>
 
-              {/* 9 Mahadasha Table with Expandable Antardashas */}
+              {/* Active 5-Level Chain Summary with Quick Jump */}
+              {activeChain?.md && (
+                <div className="bg-white/90 border border-[#B45309]/35 rounded px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-[11px] font-medium text-stone-500">
+                      {labels.colActiveChain}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-[#1E3A8A] font-display-odia">
+                      {[
+                        activeChain.md?.lordId,
+                        activeChain.ad?.lordId,
+                        activeChain.pd?.lordId,
+                        activeChain.sd?.lordId,
+                        activeChain.pr?.lordId,
+                      ]
+                        .filter((id): id is DashaLordId => Boolean(id))
+                        .map((id, idx) => (
+                          <span key={`${idx}-${id}`} className="inline-flex items-center gap-1.5">
+                            {idx > 0 && (
+                              <span aria-hidden="true" className="text-stone-400 font-normal">
+                                /
+                              </span>
+                            )}
+                            <span title={labels.levelNames[idx]}>
+                              {lordLabel(id)}
+                            </span>
+                          </span>
+                        ))}
+                    </div>
+                    {activeChain.pr && (
+                      <div className="text-[11px] font-data text-stone-600">
+                        {labels.levelNames[4]}:{' '}
+                        {d(formatDashaTimestamp(activeChain.pr.startDate, tzHours, 'hms'))}{' '}
+                        →{' '}
+                        {d(formatDashaTimestamp(activeChain.pr.endDate, tzHours, 'hms'))}
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleJumpToCurrent}
+                    className="no-print px-3 py-1.5 text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] rounded-md inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <CalendarCheck className="w-3.5 h-3.5" />
+                    <span>{labels.jumpCurrent}</span>
+                  </button>
+                </div>
+              )}
+
+              <p className="no-print text-xs text-stone-500">{labels.drillHint}</p>
+
+              {/* 9 Mahadasha Table with 5-Level Drill-Down */}
               <div className="bg-white border border-[#B45309]/30 rounded overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm min-w-[560px]">
+                <table className="w-full text-left border-collapse text-sm min-w-[540px]">
                   <thead>
                     <tr className="bg-[#F6F1E7] border-b border-[#B45309]/30 text-xs font-semibold text-stone-700">
                       <th className="py-2.5 px-3">{pt.dashaColLord}</th>
@@ -687,14 +981,21 @@ export function VimshottariDashaView({
                   <tbody>
                     {dasha.mahadashas.map((md) => {
                       const isExpanded = expandedMdId === md.id;
-                      const isPast = md.endDate.getTime() < Date.now();
+                      const isPast = md.endDate.getTime() < nowMs;
                       return (
                         <React.Fragment key={md.id}>
                           <tr
+                            id={`dasha-node-${md.id}`}
                             onClick={() =>
-                              setExpandedMdId((curr) =>
-                                curr === md.id ? null : md.id
-                              )
+                              setExpandedMdId((curr) => {
+                                const next = curr === md.id ? null : md.id;
+                                if (next !== curr) {
+                                  setExpandedAdId(null);
+                                  setExpandedPdId(null);
+                                  setExpandedSdId(null);
+                                }
+                                return next;
+                              })
                             }
                             className={`border-b border-stone-200 cursor-pointer transition-colors ${
                               md.isActive
@@ -745,44 +1046,75 @@ export function VimshottariDashaView({
 
                           {isExpanded && (
                             <tr className="bg-[#FAF7F0] border-b border-stone-200">
-                              <td colSpan={5} className="px-4 py-3">
+                              <td colSpan={5} className="px-3 sm:px-4 py-3">
                                 <div className="text-xs font-semibold text-stone-700 mb-2">
                                   {lordLabel(md.lordId)} — {pt.dashaAntarHeading}
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                                  {md.antardashas.map((ad) => (
-                                    <div
-                                      key={ad.id}
-                                      className={`px-3 py-2 rounded border text-xs flex flex-col gap-0.5 ${
-                                        ad.isActive
-                                          ? 'bg-white border-[#9A3412] text-slate-900'
-                                          : 'bg-white/75 border-stone-200 text-stone-700'
-                                      }`}
-                                    >
-                                      <div className="flex items-center justify-between gap-2 font-semibold font-display-odia">
-                                        <span>
-                                          {lordLabel(md.lordId)} /{' '}
-                                          {lordLabel(ad.lordId)}
-                                        </span>
-                                        {ad.isActive && (
-                                          <span className="text-[10px] text-[#9A3412]">
-                                            {pt.dashaCurrentTag}
+                                <div className="space-y-2">
+                                  {md.antardashas.map((ad) => {
+                                    const isAdOpen = expandedAdId === ad.id;
+                                    return (
+                                      <div
+                                        key={ad.id}
+                                        id={`dasha-node-${ad.id}`}
+                                        className={`rounded border text-xs transition-colors ${
+                                          ad.isActive
+                                            ? 'bg-white border-[#9A3412] text-slate-900'
+                                            : 'bg-white/85 border-stone-200 text-stone-700'
+                                        }`}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setExpandedAdId((curr) => {
+                                              const next =
+                                                curr === ad.id ? null : ad.id;
+                                              if (next !== curr) {
+                                                setExpandedPdId(null);
+                                                setExpandedSdId(null);
+                                              }
+                                              return next;
+                                            })
+                                          }
+                                          className="w-full px-3 py-2.5 text-left flex flex-wrap items-center justify-between gap-2 cursor-pointer"
+                                        >
+                                          <span className="inline-flex items-center gap-1.5 font-semibold font-display-odia text-slate-900">
+                                            {isAdOpen ? (
+                                              <ChevronDown className="w-3.5 h-3.5 text-[#9A3412] shrink-0 no-print" />
+                                            ) : (
+                                              <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0 no-print" />
+                                            )}
+                                            <span>
+                                              {lordLabel(md.lordId)} /{' '}
+                                              {lordLabel(ad.lordId)}
+                                            </span>
+                                            {ad.isActive && (
+                                              <span className="text-[10px] text-[#9A3412]">
+                                                {pt.dashaCurrentTag}
+                                              </span>
+                                            )}
                                           </span>
+                                          <span className="font-data text-[11px] text-stone-600">
+                                            {d(ad.startIso)} → {d(ad.endIso)}
+                                          </span>
+                                          <span className="font-data text-[11px] text-stone-500">
+                                            {d(
+                                              formatDurationYMD(
+                                                ad.durationYears,
+                                                durUnits
+                                              )
+                                            )}
+                                          </span>
+                                        </button>
+
+                                        {isAdOpen && (
+                                          <div className="px-3 pb-3">
+                                            {renderPratyantarList(ad, md.lordId)}
+                                          </div>
                                         )}
                                       </div>
-                                      <div className="font-data text-[11px] text-stone-600">
-                                        {d(ad.startIso)} → {d(ad.endIso)}
-                                      </div>
-                                      <div className="font-data text-[11px] text-stone-500">
-                                        {d(
-                                          formatDurationYMD(
-                                            ad.durationYears,
-                                            durUnits
-                                          )
-                                        )}
-                                      </div>
-                                    </div>
-                                  ))}
+                                    );
+                                  })}
                                 </div>
                               </td>
                             </tr>

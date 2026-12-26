@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownToLine,
   CheckCircle2,
   Download,
   FileImage,
@@ -23,8 +24,12 @@ import { computeSwissChart } from '../shared/swissEngine.ts';
 import {
   AYANAMSA_OPTIONS,
   CITY_PRESETS,
+  NAKSHATRAS,
+  RASHIS,
   type Language,
 } from '../shared/i18n.ts';
+import { DASHA_LORD_LABELS } from '../shared/patrikaI18n.ts';
+import { computeVimshottariDasha } from '../shared/vimshottari.ts';
 import { PATRIKA_LABELS_OR } from '../shared/patrikaLabels.or.ts';
 import { PATRIKA_LABELS_EN } from '../shared/patrikaLabels.en.ts';
 import {
@@ -93,6 +98,7 @@ function makeBlankProfile(date: string, time: string): PersonProfile {
     auspiciousName: '',
     gender: '',
     remedies: '',
+    ganakaName: '',
 
     name: '',
     updatedAt: new Date().toISOString(),
@@ -253,6 +259,61 @@ export function PersonPatrikaView({
     setProfile(blank);
     setStatusMsg(null);
     computeChart(blank);
+  };
+
+  const handleFillFromChart = () => {
+    if (!chart) return;
+    const moon = chart.bodies.find((b) => b.id === 'moon');
+    const [yy, mm, dd] = chart.input.date.split('-').map(Number);
+    const weekdayIdx = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
+    const weekdaysOr = [
+      'ରବିବାର',
+      'ସୋମବାର',
+      'ମଙ୍ଗଳବାର',
+      'ବୁଧବାର',
+      'ଗୁରୁବାର',
+      'ଶୁକ୍ରବାର',
+      'ଶନିବାର',
+    ];
+    const weekdaysEn = [
+      'Sunday',
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+    ];
+    const formattedDate = `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yy}`;
+    const formattedTime = chart.input.time.slice(0, 8);
+    const lagnaRashi = RASHIS[chart.lagna.rashiIndex];
+    const moonRashi = moon ? RASHIS[moon.rashiIndex] : null;
+    const moonNak = moon ? NAKSHATRAS[moon.nakshatraIndex] : null;
+    const birthMs = Date.parse(chart.utcIso);
+    const startLord =
+      moon && Number.isFinite(birthMs)
+        ? computeVimshottariDasha(moon.siderealLon, birthMs).startingLord
+        : null;
+
+    setProfile((prev) => ({
+      ...prev,
+      birthDateText: d(formattedDate),
+      birthTimeText: d(formattedTime),
+      birthWeekday: lang === 'or' ? weekdaysOr[weekdayIdx] : weekdaysEn[weekdayIdx],
+      birthLagnaText: lang === 'or' ? lagnaRashi.or : lagnaRashi.en,
+      birthNakshatraText: moonNak
+        ? `${lang === 'or' ? moonNak.or : moonNak.en} (${d(moon?.pada ?? 1)})`
+        : prev.birthNakshatraText,
+      birthRashiText: moonRashi
+        ? lang === 'or' ? moonRashi.or : moonRashi.en
+        : prev.birthRashiText,
+      birthMahadasha: startLord
+        ? lang === 'or'
+          ? DASHA_LORD_LABELS[startLord].or
+          : DASHA_LORD_LABELS[startLord].en
+        : prev.birthMahadasha,
+    }));
+    setStatusMsg({ kind: 'ok', text: L.fillFromChartDone });
   };
 
   const handleLoad = (item: PersonProfile) => {
@@ -580,7 +641,16 @@ export function PersonPatrikaView({
               <h2 className="text-sm font-semibold text-slate-900 font-display-odia">
                 {L.formManualHeading}
               </h2>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleFillFromChart}
+                  disabled={!chart || computing}
+                  className="px-2.5 py-1 text-xs font-medium text-[#9A3412] bg-orange-50 border border-[#C2410C]/30 hover:bg-orange-100 disabled:opacity-50 rounded cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  <ArrowDownToLine className="w-3.5 h-3.5" />
+                  <span>{L.fillFromChartBtn}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleNew}
@@ -648,6 +718,29 @@ export function PersonPatrikaView({
                   }
                   placeholder={L.phRemedies}
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C] resize-y leading-relaxed"
+                />
+              </div>
+
+              {/* Optional Editable Ganaka / Astrologer Name or Signature Line */}
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="manual-ganaka"
+                  className="block text-xs font-medium text-slate-700 mb-1 font-display-odia"
+                >
+                  {L.fieldGanaka}
+                </label>
+                <input
+                  id="manual-ganaka"
+                  type="text"
+                  value={profile.ganakaName}
+                  onChange={(e) =>
+                    setProfile((prev) => ({
+                      ...prev,
+                      ganakaName: e.target.value,
+                    }))
+                  }
+                  placeholder={L.phGanaka}
+                  className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C]"
                 />
               </div>
             </div>

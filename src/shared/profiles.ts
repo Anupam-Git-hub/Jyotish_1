@@ -32,6 +32,7 @@ export interface PersonProfile {
   auspiciousName: string;
   gender: string;
   remedies: string;
+  ganakaName: string;
 
   // Optional legacy display name for backwards compatibility
   name: string;
@@ -90,6 +91,7 @@ function normalizeProfile(item: unknown): PersonProfile | null {
     auspiciousName: str(p.auspiciousName) || str(p.name),
     gender: str(p.gender),
     remedies: str(p.remedies),
+    ganakaName: str(p.ganakaName),
 
     name: str(p.name) || str(p.auspiciousName),
     updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt : new Date().toISOString(),

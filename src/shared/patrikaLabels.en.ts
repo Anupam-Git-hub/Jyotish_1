@@ -30,6 +30,7 @@ export const PATRIKA_LABELS_EN = {
   fieldAuspiciousName: "Child's auspicious name (starting letter)",
   fieldGender: "Child's gender",
   fieldRemedies: 'Remedies',
+  fieldGanaka: 'Ganaka (Name / Signature)',
 
   // Placeholders
   phBirthCentury: 'e.g. Shaka 1948',
@@ -52,6 +53,7 @@ export const PATRIKA_LABELS_EN = {
   phAuspiciousName: 'e.g. K / Krishna',
   phGender: 'e.g. Male / Female',
   phRemedies: 'Write remedies, prayers, donations, gemstones, or mantra guidance here...',
+  phGanaka: 'Astrologer / Ganaka name (optional)',
 
   // Workspace UI
   pageEyebrow: 'Traditional Janma Patrika · Single A4 Sheet',
@@ -70,6 +72,8 @@ export const PATRIKA_LABELS_EN = {
   updatingChartBtn: 'Computing...',
   saveProfileBtn: 'Save',
   newProfileBtn: 'New',
+  fillFromChartBtn: 'Fill from chart',
+  fillFromChartDone: 'Date, time, weekday, Lagna, Nakshatra, Rashi, and starting Mahadasha filled from chart (still editable).',
   savedProfilesTitle: 'Saved Patrikas',
   savedProfilesEmpty: 'No saved Patrikas yet. Click Save to store locally in your browser.',
   deleteLabel: 'Delete',
