@@ -626,6 +626,7 @@ interface PurbaBharatiyaChartProps {
   showHouseNumbers: boolean;
   nodeMode: NodeDisplayMode;
   selectedBodyId: BodyId | null;
+  highlightedBodyIds?: ReadonlyArray<BodyId>;
   onSelectBody: (id: BodyId | null) => void;
   svgRef?: React.RefObject<SVGSVGElement | null>;
   hideInspector?: boolean;
@@ -681,6 +682,7 @@ export function PurbaBharatiyaChart({
   showHouseNumbers,
   nodeMode,
   selectedBodyId,
+  highlightedBodyIds,
   onSelectBody,
   svgRef,
   hideInspector = false,
@@ -716,6 +718,13 @@ export function PurbaBharatiyaChart({
     () => visibleBodies.find((b) => b.id === selectedBodyId) ?? null,
     [visibleBodies, selectedBodyId]
   );
+
+  const highlightSet = useMemo(() => {
+    if (openFrame || !highlightedBodyIds || highlightedBodyIds.length === 0) {
+      return null;
+    }
+    return new Set<BodyId>(highlightedBodyIds);
+  }, [openFrame, highlightedBodyIds]);
 
   const moonBody = useMemo(
     () => chart.bodies.find((b) => b.id === 'moon') ?? null,
@@ -894,7 +903,15 @@ export function PurbaBharatiyaChart({
                     const slot = openFrame
                       ? getOpenFrameSlotLayout(ch, occupants.length, idx)
                       : getSlotLayout(ch, occupants.length, idx);
-                    const isSelected = !openFrame && selectedBodyId === body.id;
+                    const isSingleSelected = !openFrame && selectedBodyId === body.id;
+                    const isYogaHighlighted =
+                      highlightSet !== null && highlightSet.has(body.id);
+                    const isSelected = isSingleSelected || isYogaHighlighted;
+                    const isDimmed =
+                      !openFrame &&
+                      highlightSet !== null &&
+                      !highlightSet.has(body.id) &&
+                      !isSingleSelected;
                     const lbl = BODY_LABELS[body.id];
                     const degInt = String(Math.floor(body.degInSign)).padStart(2, '0');
                     const degText = `${d(degInt)}°`;
@@ -903,7 +920,8 @@ export function PurbaBharatiyaChart({
                       <g
                         key={body.id}
                         transform={`translate(${slot.x}, ${slot.y})`}
-                        className={openFrame ? undefined : 'cursor-pointer'}
+                        opacity={isDimmed ? 0.35 : 1}
+                        className={openFrame ? undefined : 'cursor-pointer transition-opacity duration-150'}
                         onClick={
                           openFrame
                             ? undefined
@@ -940,17 +958,19 @@ export function PurbaBharatiyaChart({
                                       : 'transparent'
                             }
                             stroke={
-                              isSelected
-                                ? 'none'
-                                : body.category === 'ascendant'
-                                  ? '#FDBA74'
-                                  : body.nodeKind === 'true'
-                                    ? '#BFDBFE'
-                                    : body.nodeKind === 'mean'
-                                      ? '#CBD5E1'
-                                      : 'transparent'
+                              isYogaHighlighted
+                                ? '#C2410C'
+                                : isSelected
+                                  ? 'none'
+                                  : body.category === 'ascendant'
+                                    ? '#FDBA74'
+                                    : body.nodeKind === 'true'
+                                      ? '#BFDBFE'
+                                      : body.nodeKind === 'mean'
+                                        ? '#CBD5E1'
+                                        : 'transparent'
                             }
-                            strokeWidth="1"
+                            strokeWidth={isYogaHighlighted ? 1.5 : 1}
                           />
                         )}
                         <text

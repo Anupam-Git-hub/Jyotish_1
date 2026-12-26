@@ -34,6 +34,7 @@ import { NavDrawer, type AppView } from './components/NavDrawer.tsx';
 import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
 import { VimshottariDashaView } from './components/VimshottariDashaView.tsx';
 import { PanjikaDayStrip } from './components/PanjikaDayStrip.tsx';
+import { YogaDetailsSection } from './components/YogaDetailsSection.tsx';
 import { PATRIKA_TEXT } from './shared/patrikaI18n.ts';
 import { loadPersonProfiles } from './shared/profiles.ts';
 
@@ -78,6 +79,8 @@ export default function App() {
   const [nodeMode, setNodeMode] = useState<NodeDisplayMode>('both');
   const [showHouseNumbers, setShowHouseNumbers] = useState<boolean>(true);
   const [selectedBodyId, setSelectedBodyId] = useState<BodyId | null>(null);
+  const [selectedYogaId, setSelectedYogaId] = useState<string | null>(null);
+  const [highlightedYogaBodies, setHighlightedYogaBodies] = useState<BodyId[]>([]);
   const [activeView, setActiveView] = useState<AppView>('workbench');
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
   const [savedProfilesCount, setSavedProfilesCount] = useState<number>(
@@ -189,6 +192,8 @@ export default function App() {
       setJplUnavailable(false);
       setJplChart(json as ChartResponse);
       setSelectedBodyId(null);
+      setSelectedYogaId(null);
+      setHighlightedYogaBodies([]);
       setProgress({ active: false, stage: 'rendering' });
     },
     []
@@ -202,6 +207,8 @@ export default function App() {
         const result = await computeSwissChart(toQueryInput(target));
         setSwissChart(result);
         setSelectedBodyId(null);
+        setSelectedYogaId(null);
+        setHighlightedYogaBodies([]);
       } finally {
         setSwissLoading(false);
       }
@@ -275,6 +282,8 @@ export default function App() {
             setJplUnavailable(false);
             setJplChart(result);
             setSelectedBodyId(null);
+            setSelectedYogaId(null);
+            setHighlightedYogaBodies([]);
           } catch {
             setJplChart(null);
             setJplUnavailable(true);
@@ -333,6 +342,8 @@ export default function App() {
   const handleWindowSwitch = (win: ActiveWindow) => {
     setActiveWindow(win);
     setSelectedBodyId(null);
+    setSelectedYogaId(null);
+    setHighlightedYogaBodies([]);
     setErrorMsg(null);
     if (!validateForm(form)) return;
     const params = buildQueryParams(form);
@@ -480,6 +491,12 @@ export default function App() {
                 className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
               >
                 {t.navTable}
+              </a>
+              <a
+                href="#yogas"
+                className="hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+              >
+                {lang === 'or' ? 'ଯୋଗ' : 'Yogas'}
               </a>
               <a
                 href="#parameters"
@@ -1266,7 +1283,14 @@ export default function App() {
                     showHouseNumbers={showHouseNumbers}
                     nodeMode={nodeMode}
                     selectedBodyId={selectedBodyId}
-                    onSelectBody={setSelectedBodyId}
+                    highlightedBodyIds={highlightedYogaBodies}
+                    onSelectBody={(id) => {
+                      setSelectedBodyId(id);
+                      if (id !== null) {
+                        setSelectedYogaId(null);
+                        setHighlightedYogaBodies([]);
+                      }
+                    }}
                     svgRef={activeWindow === 'swiss' ? swissSvgRef : svgRef}
                   />
                 ) : activeWindow === 'jpl' && jplUnavailable && !progress.active ? (
@@ -1414,7 +1438,34 @@ export default function App() {
             useOdiaDigits={useOdiaDigits}
             nodeMode={nodeMode}
             selectedBodyId={selectedBodyId}
-            onSelectBody={setSelectedBodyId}
+            onSelectBody={(id) => {
+              setSelectedBodyId(id);
+              if (id !== null) {
+                setSelectedYogaId(null);
+                setHighlightedYogaBodies([]);
+              }
+            }}
+          />
+        )}
+
+        {/* Bilingual Vedic Yoga & Dosha Analysis Panel (including Mangalika Dosha) */}
+        {chart && activeWindow !== 'compare' && (
+          <YogaDetailsSection
+            chart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+            nodeMode={nodeMode}
+            selectedYogaId={selectedYogaId}
+            onSelectYoga={(yogaId, bodies) => {
+              setSelectedBodyId(null);
+              setSelectedYogaId(yogaId);
+              setHighlightedYogaBodies(bodies);
+            }}
+            onJumpToChart={() => {
+              document
+                .getElementById('chart-stage')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
           />
         )}
 
