@@ -32,6 +32,7 @@ import { DataTable } from './components/DataTable.tsx';
 import { ComparisonPanel } from './components/ComparisonPanel.tsx';
 import { NavDrawer, type AppView } from './components/NavDrawer.tsx';
 import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
+import { PanjikaDayStrip } from './components/PanjikaDayStrip.tsx';
 import { PATRIKA_TEXT } from './shared/patrikaI18n.ts';
 import { loadPersonProfiles } from './shared/profiles.ts';
 
@@ -1276,6 +1277,24 @@ export default function App() {
             )}
           </div>
         </section>
+
+        {/* Daily Panjika Timing: Sunrise, Sunset & Nakshatra Start-to-End */}
+        <PanjikaDayStrip
+          date={form.date}
+          time={form.time}
+          tzOffsetHours={Number(form.tzOffsetHours)}
+          lat={Number(form.lat)}
+          lon={Number(form.lon)}
+          ayanamsa={form.ayanamsa}
+          customOffsetArcmin={form.customOffsetArcmin}
+          lang={lang}
+          useOdiaDigits={useOdiaDigits}
+          onUseSunrise={(sunriseTime) => {
+            const updated: FormState = { ...form, time: sunriseTime };
+            setForm(updated);
+            generateChart(updated);
+          }}
+        />
 
         {/* Full-Width Astronomical Reference Summary Strip */}
         {chart && (
