@@ -2207,9 +2207,9 @@ export function JatakaView({
               </div>
 
               <div className="jataka-invocation font-display-odia">
-                || ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ୟ୍ୟକୋଟି ସମପ୍ରଭ,
+                || ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ଯ୍ୟକୋଟି ସମପ୍ରଭ,
                 <br />
-                ନିର୍ବିଘ୍ନଂ କୁରୁମେ ଦେବ ସର୍ବ କାର୍ୟ୍ୟେଷୁ ସର୍ବଦା ||
+                ନିର୍ବିଘ୍ନଂ କୁରୁ ମେ ଦେବ ସର୍ବକାର୍ଯ୍ୟେଷୁ ସର୍ବଦା ||
               </div>
 
               <div className="jataka-swastik-center flex items-center justify-center px-1">
@@ -2217,9 +2217,9 @@ export function JatakaView({
               </div>
 
               <div className="jataka-invocation font-display-odia">
-                || ଆଦିତ୍ୟାଦି ଗ୍ରହାସର୍ବେ ନକ୍ଷତ୍ରାଣୀ ଶରାଶୟଃ
+                || ଆଦିତ୍ୟାଦି ଗ୍ରହାଃ ସର୍ବେ ନକ୍ଷତ୍ରାଣି ସରାଶୟଃ,
                 <br />
-                ବାର୍ଷମାୟୁ ପ୍ରକୁଳନ୍ତ ସଶ୍ୟସ୍ତେ ଜନ୍ମ ପତ୍ରିକା ||
+                ଦୀର୍ଘମାୟୁଃ ପ୍ରକୁର୍ବନ୍ତୁ ଯସ୍ୟୈଷା ଜନ୍ମପତ୍ରିକା ||
               </div>
 
               <div className="flex items-center justify-center">
