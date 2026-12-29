@@ -158,8 +158,8 @@ export function RashiChakraDiagram({
       {/* 12 Rashi Labels */}
       <g
         fill={STROKE_COLOR}
-        fontSize={lang === 'or' ? 20 : 16.5}
-        fontWeight="600"
+        fontSize={lang === 'or' ? 22 : 18.5}
+        fontWeight="700"
       >
         {/* Top Row (left to right) */}
         <text x={lang === 'or' ? 196 : 182} y={56} textAnchor="middle" dominantBaseline="central">

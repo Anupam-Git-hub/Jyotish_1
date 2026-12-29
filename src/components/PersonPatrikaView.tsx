@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  ArrowDownToLine,
   CheckCircle2,
   Download,
   FileImage,
   Loader2,
   Plus,
   Printer,
+  RotateCcw,
   Save,
   Trash2,
 } from 'lucide-react';
@@ -16,26 +16,26 @@ import { jsPDF } from 'jspdf';
 import {
   localizeDigits,
   type AyanamsaId,
-  type BodyId,
-  type ChartResponse,
   type NodeDisplayMode,
 } from '../shared/astronomy.ts';
 import { computeSwissChart } from '../shared/swissEngine.ts';
 import {
   AYANAMSA_OPTIONS,
   CITY_PRESETS,
-  NAKSHATRAS,
   RASHIS,
   type Language,
 } from '../shared/i18n.ts';
-import { DASHA_LORD_LABELS } from '../shared/patrikaI18n.ts';
-import { computeVimshottariDasha } from '../shared/vimshottari.ts';
 import { PATRIKA_LABELS_OR } from '../shared/patrikaLabels.or.ts';
 import { PATRIKA_LABELS_EN } from '../shared/patrikaLabels.en.ts';
 import {
+  MANUAL_PLANET_LABELS,
+  MANUAL_PLANET_ORDER,
+  createEmptyManualChart,
   createProfileId,
   loadPersonProfiles,
   persistPersonProfiles,
+  type ManualLagnaChartState,
+  type ManualPlanetId,
   type PersonProfile,
 } from '../shared/profiles.ts';
 import { JanmaPatrikaSheet } from './JanmaPatrikaSheet.tsx';
@@ -50,28 +50,24 @@ interface PersonPatrikaViewProps {
   onChangeLang: (lang: Language) => void;
   useOdiaDigits: boolean;
   onChangeOdiaDigits: (val: boolean) => void;
-  nodeMode: NodeDisplayMode;
-  onChangeNodeMode: (mode: NodeDisplayMode) => void;
+  nodeMode?: NodeDisplayMode;
+  onChangeNodeMode?: (mode: NodeDisplayMode) => void;
   showHouseNumbers: boolean;
   onToggleHouseNumbers: () => void;
   onProfilesCountChange: (count: number) => void;
-  generateTrigger: number;
+  generateTrigger?: number;
 }
 
-function getDefaultChartEpoch(): { date: string; time: string } {
+function getTodayIso(): string {
   const istMs = Date.now() + 5.5 * 3600 * 1000;
-  const ist = new Date(istMs);
-  return {
-    date: ist.toISOString().slice(0, 10),
-    time: '06:30:00',
-  };
+  return new Date(istMs).toISOString().slice(0, 10);
 }
 
-function makeBlankProfile(date: string, time: string): PersonProfile {
+function makeBlankProfile(): PersonProfile {
   return {
     id: createProfileId(),
-    date,
-    time,
+    date: getTodayIso(),
+    time: '06:30:00',
     tzOffsetHours: '5.5',
     lat: '20.2961',
     lon: '85.8245',
@@ -97,8 +93,11 @@ function makeBlankProfile(date: string, time: string): PersonProfile {
     fatherName: '',
     auspiciousName: '',
     gender: '',
+    shishuRishta: '',
     remedies: '',
     ganakaName: '',
+    chartMode: 'manual',
+    manualChart: createEmptyManualChart(),
 
     name: '',
     updatedAt: new Date().toISOString(),
@@ -123,115 +122,63 @@ type ManualFieldKey =
   | 'placeLabel'
   | 'motherName'
   | 'fatherName'
-  | 'auspiciousName'
-  | 'gender';
+  | 'auspiciousName';
+
+/**
+ * Find the first Rashi index (0..11) containing the given manual planet, or null if unplaced.
+ */
+function findPlanetRashi(
+  planetsByRashi: Record<number, ManualPlanetId[]>,
+  planetId: ManualPlanetId
+): number | null {
+  for (let i = 0; i < 12; i++) {
+    if ((planetsByRashi[i] ?? []).includes(planetId)) return i;
+  }
+  return null;
+}
 
 export function PersonPatrikaView({
   lang,
   onChangeLang,
   useOdiaDigits,
   onChangeOdiaDigits,
-  nodeMode,
-  onChangeNodeMode,
   showHouseNumbers,
   onToggleHouseNumbers,
   onProfilesCountChange,
-  generateTrigger,
 }: PersonPatrikaViewProps) {
-  const initialNow = useMemo(() => getDefaultChartEpoch(), []);
-  // Strictly select pure Odia OR pure English labels from separate files
   const L = lang === 'or' ? PATRIKA_LABELS_OR : PATRIKA_LABELS_EN;
   const d = (val: string | number) => localizeDigits(val, useOdiaDigits);
 
   const [savedProfiles, setSavedProfiles] = useState<PersonProfile[]>(() =>
     loadPersonProfiles()
   );
-  const [profile, setProfile] = useState<PersonProfile>(() =>
-    makeBlankProfile(initialNow.date, initialNow.time)
-  );
-  const [chart, setChart] = useState<ChartResponse | null>(null);
-  const [computing, setComputing] = useState<boolean>(false);
+  const [profile, setProfile] = useState<PersonProfile>(() => makeBlankProfile());
+  const [activeBoxIndex, setActiveBoxIndex] = useState<number | null>(null);
+  const [editingCenter, setEditingCenter] = useState<boolean>(false);
+  const [computingChart, setComputingChart] = useState<boolean>(false);
   const [exportState, setExportState] = useState<'idle' | 'jpg' | 'pdf'>('idle');
   const [statusMsg, setStatusMsg] = useState<{
     kind: 'ok' | 'err';
     text: string;
   } | null>(null);
-  const [selectedBodyId, setSelectedBodyId] = useState<BodyId | null>(null);
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const shishuRishtaRef = useRef<HTMLTextAreaElement | null>(null);
+  const remediesRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // Sync saved count badge in drawer
+  useEffect(() => {
+    const resize = (el: HTMLTextAreaElement | null) => {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(44, el.scrollHeight)}px`;
+    };
+    resize(shishuRishtaRef.current);
+    resize(remediesRef.current);
+  }, [profile.shishuRishta, profile.remedies, profile.id]);
+
   useEffect(() => {
     onProfilesCountChange(savedProfiles.length);
   }, [savedProfiles.length, onProfilesCountChange]);
-
-  const computeChart = useCallback(
-    async (target: PersonProfile) => {
-      const latNum = Number(target.lat);
-      const lonNum = Number(target.lon);
-      const tzNum = Number(target.tzOffsetHours);
-      if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(target.date) ||
-        !/^\d{2}:\d{2}(:\d{2})?$/.test(target.time) ||
-        !Number.isFinite(latNum) ||
-        latNum < -90 ||
-        latNum > 90 ||
-        !Number.isFinite(lonNum) ||
-        lonNum < -180 ||
-        lonNum > 180 ||
-        !Number.isFinite(tzNum) ||
-        tzNum < -14 ||
-        tzNum > 14
-      ) {
-        setStatusMsg({ kind: 'err', text: L.validationError });
-        return;
-      }
-
-      setComputing(true);
-      setStatusMsg(null);
-      try {
-        const customOffsetDeg =
-          target.ayanamsa === 'biraja_custom'
-            ? target.customOffsetArcmin / 60
-            : 0;
-        const result = await computeSwissChart({
-          date: target.date,
-          time: target.time.length === 5 ? `${target.time}:00` : target.time,
-          tzOffsetHours: tzNum,
-          lat: latNum,
-          lon: lonNum,
-          ayanamsa: target.ayanamsa,
-          customOffsetDeg,
-          includeNodes: true,
-          forceOffline: true,
-        });
-        setChart(result);
-        setSelectedBodyId(null);
-      } catch (err) {
-        setStatusMsg({
-          kind: 'err',
-          text: err instanceof Error ? err.message : L.validationError,
-        });
-      } finally {
-        setComputing(false);
-      }
-    },
-    [L.validationError]
-  );
-
-  // Compute initial Swiss Ephemeris Lagna chart on mount
-  useEffect(() => {
-    computeChart(profile);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Recompute when header primary button is clicked
-  useEffect(() => {
-    if (generateTrigger > 0) {
-      computeChart(profile);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generateTrigger]);
 
   const handleSave = () => {
     const updated: PersonProfile = {
@@ -254,72 +201,17 @@ export function PersonPatrikaView({
   };
 
   const handleNew = () => {
-    const now = getDefaultChartEpoch();
-    const blank = makeBlankProfile(now.date, now.time);
-    setProfile(blank);
+    setProfile(makeBlankProfile());
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
     setStatusMsg(null);
-    computeChart(blank);
-  };
-
-  const handleFillFromChart = () => {
-    if (!chart) return;
-    const moon = chart.bodies.find((b) => b.id === 'moon');
-    const [yy, mm, dd] = chart.input.date.split('-').map(Number);
-    const weekdayIdx = new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay();
-    const weekdaysOr = [
-      'ରବିବାର',
-      'ସୋମବାର',
-      'ମଙ୍ଗଳବାର',
-      'ବୁଧବାର',
-      'ଗୁରୁବାର',
-      'ଶୁକ୍ରବାର',
-      'ଶନିବାର',
-    ];
-    const weekdaysEn = [
-      'Sunday',
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-    ];
-    const formattedDate = `${String(dd).padStart(2, '0')}/${String(mm).padStart(2, '0')}/${yy}`;
-    const formattedTime = chart.input.time.slice(0, 8);
-    const lagnaRashi = RASHIS[chart.lagna.rashiIndex];
-    const moonRashi = moon ? RASHIS[moon.rashiIndex] : null;
-    const moonNak = moon ? NAKSHATRAS[moon.nakshatraIndex] : null;
-    const birthMs = Date.parse(chart.utcIso);
-    const startLord =
-      moon && Number.isFinite(birthMs)
-        ? computeVimshottariDasha(moon.siderealLon, birthMs).startingLord
-        : null;
-
-    setProfile((prev) => ({
-      ...prev,
-      birthDateText: d(formattedDate),
-      birthTimeText: d(formattedTime),
-      birthWeekday: lang === 'or' ? weekdaysOr[weekdayIdx] : weekdaysEn[weekdayIdx],
-      birthLagnaText: lang === 'or' ? lagnaRashi.or : lagnaRashi.en,
-      birthNakshatraText: moonNak
-        ? `${lang === 'or' ? moonNak.or : moonNak.en} (${d(moon?.pada ?? 1)})`
-        : prev.birthNakshatraText,
-      birthRashiText: moonRashi
-        ? lang === 'or' ? moonRashi.or : moonRashi.en
-        : prev.birthRashiText,
-      birthMahadasha: startLord
-        ? lang === 'or'
-          ? DASHA_LORD_LABELS[startLord].or
-          : DASHA_LORD_LABELS[startLord].en
-        : prev.birthMahadasha,
-    }));
-    setStatusMsg({ kind: 'ok', text: L.fillFromChartDone });
   };
 
   const handleLoad = (item: PersonProfile) => {
     setProfile(item);
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
     setStatusMsg({ kind: 'ok', text: L.profileLoadedMsg });
-    computeChart(item);
   };
 
   const handleDelete = (id: string) => {
@@ -329,9 +221,239 @@ export function PersonPatrikaView({
     setStatusMsg({ kind: 'ok', text: L.profileDeletedMsg });
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    computeChart(profile);
+  // Manual Lagna Chart mutations (medium Rahu/Ketu only, no degrees, no retrograde)
+  const handleSetLagnaRashi = (rashiIndex: number | null) => {
+    setProfile((prev) => ({
+      ...prev,
+      manualChart: {
+        ...prev.manualChart,
+        lagnaRashiIndex: rashiIndex,
+      },
+    }));
+  };
+
+  const handleChangeCenterText = (text: string) => {
+    setProfile((prev) => ({
+      ...prev,
+      manualChart: {
+        ...prev.manualChart,
+        centerText: text,
+      },
+    }));
+  };
+
+  const handleTogglePlanetInBox = (rashiIndex: number, planetId: ManualPlanetId) => {
+    setProfile((prev) => {
+      const nextPlanets: Record<number, ManualPlanetId[]> = {
+        ...prev.manualChart.planetsByRashi,
+      };
+      const nextCustom = { ...prev.manualChart.customTextByRashi };
+      // Clear custom text override for this box when toggling structured planet chips
+      delete nextCustom[rashiIndex];
+
+      const current = nextPlanets[rashiIndex] ?? [];
+      if (current.includes(planetId)) {
+        const filtered = current.filter((p) => p !== planetId);
+        if (filtered.length > 0) nextPlanets[rashiIndex] = filtered;
+        else delete nextPlanets[rashiIndex];
+      } else {
+        // Move planet from any previous Rashi so each planet appears once in the chart
+        for (let i = 0; i < 12; i++) {
+          if (i !== rashiIndex && nextPlanets[i]?.includes(planetId)) {
+            const rem = nextPlanets[i].filter((p) => p !== planetId);
+            if (rem.length > 0) nextPlanets[i] = rem;
+            else delete nextPlanets[i];
+          }
+        }
+        nextPlanets[rashiIndex] = [...current, planetId];
+      }
+
+      return {
+        ...prev,
+        manualChart: {
+          ...prev.manualChart,
+          planetsByRashi: nextPlanets,
+          customTextByRashi: nextCustom,
+        },
+      };
+    });
+  };
+
+  const handleAssignPlanetToRashi = (
+    planetId: ManualPlanetId,
+    rashiIndex: number | null
+  ) => {
+    setProfile((prev) => {
+      const nextPlanets: Record<number, ManualPlanetId[]> = {
+        ...prev.manualChart.planetsByRashi,
+      };
+      const nextCustom = { ...prev.manualChart.customTextByRashi };
+      for (let i = 0; i < 12; i++) {
+        if (nextPlanets[i]?.includes(planetId)) {
+          const rem = nextPlanets[i].filter((p) => p !== planetId);
+          if (rem.length > 0) nextPlanets[i] = rem;
+          else delete nextPlanets[i];
+        }
+      }
+      if (rashiIndex !== null) {
+        delete nextCustom[rashiIndex];
+        const existing = nextPlanets[rashiIndex] ?? [];
+        nextPlanets[rashiIndex] = Array.from(new Set([...existing, planetId]));
+      }
+      return {
+        ...prev,
+        manualChart: {
+          ...prev.manualChart,
+          planetsByRashi: nextPlanets,
+          customTextByRashi: nextCustom,
+        },
+      };
+    });
+  };
+
+  const handleChangeBoxCustomText = (rashiIndex: number, text: string) => {
+    setProfile((prev) => {
+      const nextCustom = { ...prev.manualChart.customTextByRashi };
+      if (text.length > 0) nextCustom[rashiIndex] = text;
+      else delete nextCustom[rashiIndex];
+      return {
+        ...prev,
+        manualChart: {
+          ...prev.manualChart,
+          customTextByRashi: nextCustom,
+        },
+      };
+    });
+  };
+
+  const handleClearBox = (rashiIndex: number) => {
+    setProfile((prev) => {
+      const nextPlanets = { ...prev.manualChart.planetsByRashi };
+      const nextCustom = { ...prev.manualChart.customTextByRashi };
+      delete nextPlanets[rashiIndex];
+      delete nextCustom[rashiIndex];
+      return {
+        ...prev,
+        manualChart: {
+          ...prev.manualChart,
+          planetsByRashi: nextPlanets,
+          customTextByRashi: nextCustom,
+          lagnaRashiIndex:
+            prev.manualChart.lagnaRashiIndex === rashiIndex
+              ? null
+              : prev.manualChart.lagnaRashiIndex,
+        },
+      };
+    });
+  };
+
+  const handleClearChart = () => {
+    setProfile((prev) => ({
+      ...prev,
+      manualChart: createEmptyManualChart(),
+    }));
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
+  };
+
+  // Compute ONLY the Lagna chart automatically via Swiss Ephemeris
+  // (medium Rahu/Ketu only, no degrees, no retrograde; never touches any manual text field)
+  const handleAutoComputeLagnaChart = async (target: PersonProfile) => {
+    const latNum = Number(target.lat);
+    const lonNum = Number(target.lon);
+    const tzNum = Number(target.tzOffsetHours);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(target.date) ||
+      !/^\d{2}:\d{2}(:\d{2})?$/.test(target.time) ||
+      !Number.isFinite(latNum) ||
+      latNum < -90 ||
+      latNum > 90 ||
+      !Number.isFinite(lonNum) ||
+      lonNum < -180 ||
+      lonNum > 180 ||
+      !Number.isFinite(tzNum) ||
+      tzNum < -14 ||
+      tzNum > 14
+    ) {
+      setStatusMsg({ kind: 'err', text: L.validationError });
+      return;
+    }
+
+    setComputingChart(true);
+    setStatusMsg(null);
+    try {
+      const customOffsetDeg =
+        target.ayanamsa === 'biraja_custom' ? target.customOffsetArcmin / 60 : 0;
+      const result = await computeSwissChart({
+        date: target.date,
+        time: target.time.length === 5 ? `${target.time}:00` : target.time,
+        tzOffsetHours: tzNum,
+        lat: latNum,
+        lon: lonNum,
+        ayanamsa: target.ayanamsa,
+        customOffsetDeg,
+        includeNodes: true,
+        forceOffline: true,
+      });
+
+      const planetsByRashi: Record<number, ManualPlanetId[]> = {};
+      const addPlanet = (rashiIdx: number, pid: ManualPlanetId) => {
+        if (!planetsByRashi[rashiIdx]) planetsByRashi[rashiIdx] = [];
+        planetsByRashi[rashiIdx].push(pid);
+      };
+
+      const bodyIdMap: Partial<Record<string, ManualPlanetId>> = {
+        sun: 'sun',
+        moon: 'moon',
+        mars: 'mars',
+        mercury: 'mercury',
+        jupiter: 'jupiter',
+        venus: 'venus',
+        saturn: 'saturn',
+      };
+      for (const b of result.bodies) {
+        const mapped = bodyIdMap[b.id];
+        if (mapped) addPlanet(b.rashiIndex, mapped);
+      }
+      // Strictly Medium (Mean) Rahu & Ketu only — never True nodes
+      if (result.nodes?.mean) {
+        addPlanet(result.nodes.mean.rahu.rashiIndex, 'rahu');
+        addPlanet(result.nodes.mean.ketu.rashiIndex, 'ketu');
+      }
+
+      const moon = result.bodies.find((b) => b.id === 'moon');
+      const nextChart: ManualLagnaChartState = {
+        lagnaRashiIndex: result.lagna.rashiIndex,
+        centerText: moon ? `${moon.nakshatraIndex + 1}/${moon.rashiIndex + 1}` : '',
+        planetsByRashi,
+        customTextByRashi: {},
+      };
+
+      setProfile((prev) => ({
+        ...prev,
+        manualChart: nextChart,
+      }));
+      setActiveBoxIndex(null);
+      setEditingCenter(false);
+      setStatusMsg({ kind: 'ok', text: L.autoChartUpdatedMsg });
+    } catch (err) {
+      setStatusMsg({
+        kind: 'err',
+        text: err instanceof Error ? err.message : L.validationError,
+      });
+    } finally {
+      setComputingChart(false);
+    }
+  };
+
+  const handleSetChartMode = (mode: 'manual' | 'auto') => {
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
+    const nextProfile: PersonProfile = { ...profile, chartMode: mode };
+    setProfile(nextProfile);
+    if (mode === 'auto') {
+      void handleAutoComputeLagnaChart(nextProfile);
+    }
   };
 
   const makeFileSlug = () => {
@@ -347,16 +469,25 @@ export function PersonPatrikaView({
   const captureSheetJpeg = async (): Promise<string> => {
     const node = sheetRef.current;
     if (!node) throw new Error('Patrika sheet unavailable');
+
+    // Close interactive editors before exporting so the exported sheet is spotless
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
+    await new Promise((r) => setTimeout(r, 40));
+
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       await document.fonts.ready;
     }
+    const captureHeight = Math.max(PATRIKA_BASE_HEIGHT, Math.ceil(node.scrollHeight));
     const baseOpts = {
       width: PATRIKA_BASE_WIDTH,
-      height: PATRIKA_BASE_HEIGHT,
+      height: captureHeight,
       quality: 0.96,
       pixelRatio: 2,
       backgroundColor: '#FBF9F5',
       cacheBust: true,
+      filter: (el: HTMLElement) =>
+        !(el instanceof HTMLElement && el.classList.contains('no-print')),
     };
     try {
       return await toJpeg(node, baseOpts);
@@ -394,7 +525,6 @@ export function PersonPatrikaView({
         img.onerror = () => reject(new Error('Image load failed'));
       });
 
-      // Fit strictly onto ONE single A4 portrait page (210mm x 297mm)
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -452,6 +582,23 @@ export function PersonPatrikaView({
     { key: 'auspiciousName', label: L.fieldAuspiciousName, placeholder: L.phAuspiciousName, fullWidth: true },
   ];
 
+  const boxSummary = useMemo(() => {
+    return Array.from({ length: 12 }, (_, idx) => {
+      const custom = (profile.manualChart.customTextByRashi[idx] ?? '').trim();
+      const planets = profile.manualChart.planetsByRashi[idx] ?? [];
+      const text = custom
+        ? custom
+        : planets
+            .map((pid) =>
+              lang === 'or'
+                ? MANUAL_PLANET_LABELS[pid].abbrOr
+                : MANUAL_PLANET_LABELS[pid].abbrEn
+            )
+            .join(' ');
+      return { idx, text };
+    });
+  }, [profile.manualChart, lang]);
+
   return (
     <div className="space-y-6 print:space-y-0">
       {/* Page Title & Toolbar (Hidden on Print) */}
@@ -466,116 +613,13 @@ export function PersonPatrikaView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3.5">
-            {/* Distinct Odia / English Sheet Toggle */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 whitespace-nowrap">
-                {L.sheetLangLabel}
-              </span>
-              <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('or')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                    lang === 'or'
-                      ? 'bg-white text-[#9A3412] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  ଓଡ଼ିଆ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('en')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                    lang === 'en'
-                      ? 'bg-white text-[#9A3412] shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  English
-                </button>
-              </div>
-            </div>
-
-            {/* Numerals Toggle */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 whitespace-nowrap">
-                {L.numeralLabel}
-              </span>
-              <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => onChangeOdiaDigits(false)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold font-data rounded transition-colors cursor-pointer ${
-                    !useOdiaDigits
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  123
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeOdiaDigits(true)}
-                  className={`px-2.5 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                    useOdiaDigits
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  ୧୨୩
-                </button>
-              </div>
-            </div>
-
-            {/* Node Mode Toggle */}
-            <div className="flex flex-wrap items-center gap-2 max-w-full">
-              <span className="text-xs text-slate-500 whitespace-nowrap">
-                {L.nodeLabel}
-              </span>
-              <div className="inline-flex flex-wrap p-0.5 bg-slate-200/80 rounded-md max-w-full">
-                {(['both', 'mean', 'true'] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => onChangeNodeMode(mode)}
-                    className={`px-2.5 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                      nodeMode === mode
-                        ? 'bg-white text-[#1E3A8A] shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    {mode === 'both'
-                      ? L.nodeBoth
-                      : mode === 'mean'
-                        ? L.nodeMean
-                        : L.nodeTrue}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onToggleHouseNumbers}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                showHouseNumbers
-                  ? 'bg-white border-slate-400 text-slate-900'
-                  : 'bg-transparent border-slate-300 text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {L.houseLabel}: {showHouseNumbers ? L.onWord : L.offWord}
-            </button>
-          </div>
-
-          {/* Export Actions */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* Export Actions (All settings live inside the header Gear icon) */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleDownloadJpg}
-              disabled={!chart || exportState !== 'idle'}
+              disabled={exportState !== 'idle'}
               className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               {exportState === 'jpg' ? (
@@ -589,7 +633,7 @@ export function PersonPatrikaView({
             <button
               type="button"
               onClick={handleDownloadPdf}
-              disabled={!chart || exportState !== 'idle'}
+              disabled={exportState !== 'idle'}
               className="px-3 py-1.5 text-xs font-semibold text-white bg-[#9A3412] hover:bg-[#7C2D12] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               {exportState === 'pdf' ? (
@@ -602,9 +646,12 @@ export function PersonPatrikaView({
 
             <button
               type="button"
-              onClick={() => window.print()}
-              disabled={!chart}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={() => {
+                setActiveBoxIndex(null);
+                setEditingCenter(false);
+                setTimeout(() => window.print(), 40);
+              }}
+              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{L.printA4Btn}</span>
@@ -631,26 +678,17 @@ export function PersonPatrikaView({
         )}
       </section>
 
-      {/* Main Split: Manual Form + Lagna Inputs (LEFT) | Single-Page A4 Sheet Preview (RIGHT) */}
+      {/* Main Split: Manual Form & Manual Lagna Chart Editor (LEFT) | A4 Sheet Preview (RIGHT) */}
       <section className="grid grid-cols-1 xl:grid-cols-[410px_1fr] gap-6 items-start print:block print:gap-0">
         {/* LEFT Column (Hidden on Print) */}
         <div id="patrika-form" className="no-print space-y-5">
-          {/* 1. Manual Fields Card */}
+          {/* 1. Manual Details Card */}
           <div className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
               <h2 className="text-sm font-semibold text-slate-900 font-display-odia">
                 {L.formManualHeading}
               </h2>
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleFillFromChart}
-                  disabled={!chart || computing}
-                  className="px-2.5 py-1 text-xs font-medium text-[#9A3412] bg-orange-50 border border-[#C2410C]/30 hover:bg-orange-100 disabled:opacity-50 rounded cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
-                >
-                  <ArrowDownToLine className="w-3.5 h-3.5" />
-                  <span>{L.fillFromChartBtn}</span>
-                </button>
                 <button
                   type="button"
                   onClick={handleNew}
@@ -698,8 +736,32 @@ export function PersonPatrikaView({
                 </div>
               ))}
 
-              {/* 20th field: Remedies (generous textarea) */}
+              {/* Shishu Rishta (First Bottom Auto-Resizing Box) */}
               <div className="sm:col-span-2 pt-1">
+                <label
+                  htmlFor="manual-shishuRishta"
+                  className="block text-xs font-semibold text-[#7C2D12] mb-1 font-display-odia"
+                >
+                  {L.fieldShishuRishta}
+                </label>
+                <textarea
+                  ref={shishuRishtaRef}
+                  id="manual-shishuRishta"
+                  rows={1}
+                  value={profile.shishuRishta}
+                  onChange={(e) =>
+                    setProfile((prev) => ({
+                      ...prev,
+                      shishuRishta: e.target.value,
+                    }))
+                  }
+                  placeholder={L.phShishuRishta}
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C] resize-none overflow-hidden leading-relaxed"
+                />
+              </div>
+
+              {/* Remedies (Second Bottom Auto-Resizing Box) */}
+              <div className="sm:col-span-2">
                 <label
                   htmlFor="manual-remedies"
                   className="block text-xs font-semibold text-[#7C2D12] mb-1 font-display-odia"
@@ -707,8 +769,9 @@ export function PersonPatrikaView({
                   {L.fieldRemedies}
                 </label>
                 <textarea
+                  ref={remediesRef}
                   id="manual-remedies"
-                  rows={6}
+                  rows={1}
                   value={profile.remedies}
                   onChange={(e) =>
                     setProfile((prev) => ({
@@ -717,11 +780,11 @@ export function PersonPatrikaView({
                     }))
                   }
                   placeholder={L.phRemedies}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C] resize-y leading-relaxed"
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus-visible:outline-2 focus-visible:outline-[#C2410C] resize-none overflow-hidden leading-relaxed"
                 />
               </div>
 
-              {/* Optional Editable Ganaka / Astrologer Name or Signature Line */}
+              {/* Optional Editable Ganaka / Astrologer Name */}
               <div className="sm:col-span-2">
                 <label
                   htmlFor="manual-ganaka"
@@ -746,238 +809,439 @@ export function PersonPatrikaView({
             </div>
           </div>
 
-          {/* 2. Separate Swiss Ephemeris Chart Epoch & Place Controls */}
-          <form
-            onSubmit={handleFormSubmit}
-            className="bg-white border border-slate-200 rounded-md p-5 space-y-4"
-          >
-            <h2 className="text-sm font-semibold text-slate-900 font-display-odia border-b border-slate-100 pb-2.5">
-              {L.formChartHeading}
-            </h2>
+          {/* 2. Lagna Chart Editor (Manual OR Automatic via Swiss Ephemeris — medium Rahu/Ketu only) */}
+          <div className="bg-white border border-slate-200 rounded-md p-3.5 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <h2 className="text-sm font-semibold text-slate-900 font-display-odia">
+                {L.manualChartHeading}
+              </h2>
+              {profile.chartMode === 'manual' && (
+                <button
+                  type="button"
+                  onClick={handleClearChart}
+                  className="px-2 py-1 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded cursor-pointer inline-flex items-center gap-1"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>{L.clearChartBtn}</span>
+                </button>
+              )}
+            </div>
 
-            <div>
-              <span className="block text-xs font-medium text-slate-500 mb-1.5">
-                {L.cityPresetsLabel}
+            {/* Two-option mode toggle for Lagna Chart ONLY */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-600 font-display-odia">
+                {L.chartModeLabel}
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {CITY_PRESETS.map((city) => {
-                  const isActive =
-                    Math.abs(Number(profile.lat) - city.lat) < 0.01 &&
-                    Math.abs(Number(profile.lon) - city.lon) < 0.01;
-                  return (
-                    <button
-                      key={city.id}
-                      type="button"
-                      onClick={() =>
+              <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
+                <button
+                  type="button"
+                  onClick={() => handleSetChartMode('manual')}
+                  className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+                    profile.chartMode === 'manual'
+                      ? 'bg-white text-[#9A3412] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {L.chartModeManual}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSetChartMode('auto')}
+                  className={`px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer ${
+                    profile.chartMode === 'auto'
+                      ? 'bg-white text-[#9A3412] shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {L.chartModeAuto}
+                </button>
+              </div>
+            </div>
+
+            {profile.chartMode === 'auto' ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleAutoComputeLagnaChart(profile);
+                }}
+                className="space-y-3.5"
+              >
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  {L.autoChartHint}
+                </p>
+
+                <div>
+                  <span className="block text-xs font-medium text-slate-500 mb-1.5">
+                    {L.cityPresetsLabel}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {CITY_PRESETS.map((city) => {
+                      const isActive =
+                        Math.abs(Number(profile.lat) - city.lat) < 0.01 &&
+                        Math.abs(Number(profile.lon) - city.lon) < 0.01;
+                      return (
+                        <button
+                          key={city.id}
+                          type="button"
+                          onClick={() =>
+                            setProfile((prev) => ({
+                              ...prev,
+                              lat: city.lat.toFixed(4),
+                              lon: city.lon.toFixed(4),
+                              tzOffsetHours: String(city.tzOffsetHours),
+                            }))
+                          }
+                          className={`px-2 py-1 text-xs rounded border cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-orange-50 border-[#C2410C] text-[#9A3412] font-semibold'
+                              : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          {lang === 'or' ? city.label.or : city.label.en}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="auto-patrika-date"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      {L.chartDateLabel}
+                    </label>
+                    <input
+                      id="auto-patrika-date"
+                      type="date"
+                      value={profile.date}
+                      onChange={(e) =>
+                        setProfile((prev) => ({ ...prev, date: e.target.value }))
+                      }
+                      required
+                      className="w-full min-w-0 px-2.5 py-1.5 text-sm font-data bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="auto-patrika-time"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      {L.chartTimeLabel}
+                    </label>
+                    <input
+                      id="auto-patrika-time"
+                      type="time"
+                      step="1"
+                      value={profile.time}
+                      onChange={(e) =>
+                        setProfile((prev) => ({ ...prev, time: e.target.value }))
+                      }
+                      required
+                      className="w-full min-w-0 px-2.5 py-1.5 text-sm font-data bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="auto-patrika-lat"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      {L.chartLatLabel}
+                    </label>
+                    <input
+                      id="auto-patrika-lat"
+                      type="number"
+                      step="0.0001"
+                      min="-90"
+                      max="90"
+                      value={profile.lat}
+                      onChange={(e) =>
+                        setProfile((prev) => ({ ...prev, lat: e.target.value }))
+                      }
+                      required
+                      className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label
+                      htmlFor="auto-patrika-lon"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      {L.chartLonLabel}
+                    </label>
+                    <input
+                      id="auto-patrika-lon"
+                      type="number"
+                      step="0.0001"
+                      min="-180"
+                      max="180"
+                      value={profile.lon}
+                      onChange={(e) =>
+                        setProfile((prev) => ({ ...prev, lon: e.target.value }))
+                      }
+                      required
+                      className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div className="col-span-2 sm:col-span-1 min-w-0">
+                    <label
+                      htmlFor="auto-patrika-tz"
+                      className="block text-xs font-medium text-slate-700 mb-1"
+                    >
+                      {L.chartTzLabel}
+                    </label>
+                    <input
+                      id="auto-patrika-tz"
+                      type="number"
+                      step="0.25"
+                      min="-14"
+                      max="14"
+                      value={profile.tzOffsetHours}
+                      onChange={(e) =>
                         setProfile((prev) => ({
                           ...prev,
-                          lat: city.lat.toFixed(4),
-                          lon: city.lon.toFixed(4),
-                          tzOffsetHours: String(city.tzOffsetHours),
+                          tzOffsetHours: e.target.value,
                         }))
                       }
-                      className={`px-2 py-1 text-xs rounded border cursor-pointer transition-colors ${
-                        isActive
-                          ? 'bg-orange-50 border-[#C2410C] text-[#9A3412] font-semibold'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {lang === 'or' ? city.label.or : city.label.en}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+                      required
+                      className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="min-w-0">
-                <label
-                  htmlFor="patrika-date"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  {L.chartDateLabel}
-                </label>
-                <input
-                  id="patrika-date"
-                  type="date"
-                  value={profile.date}
-                  onChange={(e) =>
-                    setProfile((prev) => ({ ...prev, date: e.target.value }))
-                  }
-                  required
-                  className="w-full min-w-0 px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md"
-                />
-              </div>
-              <div className="min-w-0">
-                <label
-                  htmlFor="patrika-time"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  {L.chartTimeLabel}
-                </label>
-                <input
-                  id="patrika-time"
-                  type="time"
-                  step="1"
-                  value={profile.time}
-                  onChange={(e) =>
-                    setProfile((prev) => ({ ...prev, time: e.target.value }))
-                  }
-                  required
-                  className="w-full min-w-0 px-2.5 py-2 text-sm font-data bg-white border border-slate-300 rounded-md"
-                />
-              </div>
-            </div>
+                <div>
+                  <label
+                    htmlFor="auto-patrika-ayanamsa"
+                    className="block text-xs font-medium text-slate-700 mb-1"
+                  >
+                    {L.chartAyanamsaLabel}
+                  </label>
+                  <select
+                    id="auto-patrika-ayanamsa"
+                    value={profile.ayanamsa}
+                    onChange={(e) =>
+                      setProfile((prev) => ({
+                        ...prev,
+                        ayanamsa: e.target.value as AyanamsaId,
+                      }))
+                    }
+                    className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md"
+                  >
+                    {AYANAMSA_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {lang === 'or' ? opt.or : opt.en}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              <div className="min-w-0">
-                <label
-                  htmlFor="patrika-lat"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  {L.chartLatLabel}
-                </label>
-                <input
-                  id="patrika-lat"
-                  type="number"
-                  step="0.0001"
-                  min="-90"
-                  max="90"
-                  value={profile.lat}
-                  onChange={(e) =>
-                    setProfile((prev) => ({ ...prev, lat: e.target.value }))
-                  }
-                  required
-                  className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="patrika-lon"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  {L.chartLonLabel}
-                </label>
-                <input
-                  id="patrika-lon"
-                  type="number"
-                  step="0.0001"
-                  min="-180"
-                  max="180"
-                  value={profile.lon}
-                  onChange={(e) =>
-                    setProfile((prev) => ({ ...prev, lon: e.target.value }))
-                  }
-                  required
-                  className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
-                />
-              </div>
-              <div className="col-span-2 sm:col-span-1 min-w-0">
-                <label
-                  htmlFor="patrika-tz"
-                  className="block text-xs font-medium text-slate-700 mb-1"
-                >
-                  {L.chartTzLabel}
-                </label>
-                <input
-                  id="patrika-tz"
-                  type="number"
-                  step="0.25"
-                  min="-14"
-                  max="14"
-                  value={profile.tzOffsetHours}
-                  onChange={(e) =>
-                    setProfile((prev) => ({
-                      ...prev,
-                      tzOffsetHours: e.target.value,
-                    }))
-                  }
-                  required
-                  className="w-full px-2 py-1.5 text-xs font-data bg-white border border-slate-300 rounded-md"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="patrika-ayanamsa"
-                className="block text-xs font-medium text-slate-700 mb-1"
-              >
-                {L.chartAyanamsaLabel}
-              </label>
-              <select
-                id="patrika-ayanamsa"
-                value={profile.ayanamsa}
-                onChange={(e) =>
-                  setProfile((prev) => ({
-                    ...prev,
-                    ayanamsa: e.target.value as AyanamsaId,
-                  }))
-                }
-                className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md"
-              >
-                {AYANAMSA_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {lang === 'or' ? opt.or : opt.en}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {profile.ayanamsa === 'biraja_custom' && (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
-                <input
-                  type="range"
-                  min="-300"
-                  max="300"
-                  step="0.5"
-                  value={profile.customOffsetArcmin}
-                  onChange={(e) =>
-                    setProfile((prev) => ({
-                      ...prev,
-                      customOffsetArcmin: Number(e.target.value),
-                    }))
-                  }
-                  className="w-full calibration-slider"
-                />
-                <div className="flex items-center justify-between text-xs font-data text-slate-700">
-                  <div className="flex items-center gap-1">
+                {profile.ayanamsa === 'biraja_custom' && (
+                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-md space-y-2">
                     <input
-                      type="number"
+                      type="range"
                       min="-300"
                       max="300"
                       step="0.5"
                       value={profile.customOffsetArcmin}
-                      onChange={(e) => {
-                        const raw = Number(e.target.value);
-                        if (!Number.isFinite(raw)) return;
+                      onChange={(e) =>
                         setProfile((prev) => ({
                           ...prev,
-                          customOffsetArcmin: Math.max(-300, Math.min(300, raw)),
-                        }));
-                      }}
-                      className="w-20 px-2 py-1 text-xs bg-white border border-slate-300 rounded"
+                          customOffsetArcmin: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full calibration-slider"
                     />
-                    <span>′</span>
+                    <div className="flex items-center justify-between text-xs font-data text-slate-700">
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min="-300"
+                          max="300"
+                          step="0.5"
+                          value={profile.customOffsetArcmin}
+                          onChange={(e) => {
+                            const raw = Number(e.target.value);
+                            if (!Number.isFinite(raw)) return;
+                            setProfile((prev) => ({
+                              ...prev,
+                              customOffsetArcmin: Math.max(-300, Math.min(300, raw)),
+                            }));
+                          }}
+                          className="w-20 px-2 py-1 text-xs bg-white border border-slate-300 rounded"
+                        />
+                        <span>′</span>
+                      </div>
+                      <span className="text-slate-500">
+                        {d(
+                          `${profile.customOffsetArcmin >= 0 ? '+' : ''}${(profile.customOffsetArcmin / 60).toFixed(4)}°`
+                        )}
+                      </span>
+                    </div>
                   </div>
-                  <span className="text-slate-500">
-                    {d(
-                      `${profile.customOffsetArcmin >= 0 ? '+' : ''}${(profile.customOffsetArcmin / 60).toFixed(4)}°`
-                    )}
-                  </span>
-                </div>
-              </div>
-            )}
+                )}
 
-            <button
-              type="submit"
-              disabled={computing}
-              className="w-full py-2 px-4 text-sm font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {computing && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>{computing ? L.updatingChartBtn : L.updateChartBtn}</span>
-            </button>
-          </form>
+                <button
+                  type="submit"
+                  disabled={computingChart}
+                  className="w-full py-2 px-4 text-sm font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {computingChart && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{computingChart ? L.updatingChartBtn : L.updateChartBtn}</span>
+                </button>
+              </form>
+            ) : (
+              <>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  {L.manualChartHint}
+                </p>
+
+                {/* Lagna Rashi & Optional Center Text */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="manual-lagna-rashi"
+                      className="block text-xs font-medium text-slate-700 mb-1 font-display-odia"
+                    >
+                      {L.lagnaRashiLabel}
+                    </label>
+                    <select
+                      id="manual-lagna-rashi"
+                      value={
+                        profile.manualChart.lagnaRashiIndex === null
+                          ? ''
+                          : String(profile.manualChart.lagnaRashiIndex)
+                      }
+                      onChange={(e) =>
+                        handleSetLagnaRashi(
+                          e.target.value === '' ? null : Number(e.target.value)
+                        )
+                      }
+                      className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md"
+                    >
+                      <option value="">{L.noneOption}</option>
+                      {RASHIS.map((r, idx) => (
+                        <option key={r.shortEn} value={String(idx)}>
+                          {lang === 'or' ? r.or : r.en}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="manual-center-text"
+                      className="block text-xs font-medium text-slate-700 mb-1 font-display-odia"
+                    >
+                      {L.centerBoxLabel}
+                    </label>
+                    <input
+                      id="manual-center-text"
+                      type="text"
+                      value={profile.manualChart.centerText}
+                      onChange={(e) => handleChangeCenterText(e.target.value)}
+                      placeholder={L.centerBoxPlaceholder}
+                      className="w-full px-2.5 py-1.5 text-sm bg-white border border-slate-300 rounded-md"
+                    />
+                  </div>
+                </div>
+
+                {/* Quick Planet-by-Planet Rashi Assignment */}
+                <div className="space-y-2 pt-1">
+                  <h3 className="text-xs font-semibold text-slate-700 font-display-odia">
+                    {L.planetQuickHeading}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {MANUAL_PLANET_ORDER.map((pid) => {
+                      const lbl = MANUAL_PLANET_LABELS[pid];
+                      const assigned = findPlanetRashi(
+                        profile.manualChart.planetsByRashi,
+                        pid
+                      );
+                      return (
+                        <div
+                          key={pid}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <label
+                            htmlFor={`planet-rashi-${pid}`}
+                            className="text-xs font-medium text-slate-700 truncate font-display-odia"
+                          >
+                            {lang === 'or' ? lbl.or : lbl.en}
+                          </label>
+                          <select
+                            id={`planet-rashi-${pid}`}
+                            value={assigned === null ? '' : String(assigned)}
+                            onChange={(e) =>
+                              handleAssignPlanetToRashi(
+                                pid,
+                                e.target.value === '' ? null : Number(e.target.value)
+                              )
+                            }
+                            className="w-[108px] shrink-0 px-2 py-1 text-xs bg-white border border-slate-300 rounded"
+                          >
+                            <option value="">—</option>
+                            {RASHIS.map((r, idx) => (
+                              <option key={r.shortEn} value={String(idx)}>
+                                {lang === 'or' ? r.or : r.shortEn}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Direct Edit by Rashi Box */}
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <h3 className="text-xs font-semibold text-slate-700 font-display-odia">
+                    {L.boxEditorHeading}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {boxSummary.map(({ idx, text }) => {
+                      const isLagna = profile.manualChart.lagnaRashiIndex === idx;
+                      const isActive = activeBoxIndex === idx;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setEditingCenter(false);
+                            setActiveBoxIndex(isActive ? null : idx);
+                          }}
+                          className={`px-2.5 py-1.5 rounded border text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-orange-50 border-[#C2410C]'
+                              : isLagna
+                                ? 'bg-orange-50/50 border-[#C2410C]/40'
+                                : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold text-[#7C2D12] font-display-odia">
+                              {lang === 'or' ? RASHIS[idx].or : RASHIS[idx].shortEn}
+                            </span>
+                            {isLagna && (
+                              <span className="text-[10px] font-bold text-[#C2410C]">
+                                {L.isLagnaTag}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-800 truncate min-h-[16px]">
+                            {text || '—'}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
 
           {/* 3. Saved Patrikas List */}
           <div className="bg-white border border-slate-200 rounded-md p-5 space-y-3">
@@ -1017,7 +1281,7 @@ export function PersonPatrikaView({
                           {title}
                         </span>
                         <span className="block text-[11px] font-data text-slate-500">
-                          {d(item.date)} · {d(item.time)}
+                          {d(item.birthDateText || item.date)}
                         </span>
                       </button>
                       <button
@@ -1036,28 +1300,27 @@ export function PersonPatrikaView({
           </div>
         </div>
 
-        {/* RIGHT Column: Auto-Scaled Single-Page A4 Portrait Janma Patrika Preview */}
+        {/* RIGHT Column: Auto-Scaled A4 Portrait Janma Patrika Preview */}
         <div className="min-w-0 w-full print:overflow-visible print:p-0 print:m-0">
-          {chart ? (
-            <ScaledPatrikaPreview lang={lang}>
-              <JanmaPatrikaSheet
-                profile={profile}
-                chart={chart}
-                lang={lang}
-                useOdiaDigits={useOdiaDigits}
-                showHouseNumbers={showHouseNumbers}
-                nodeMode={nodeMode}
-                selectedBodyId={selectedBodyId}
-                onSelectBody={setSelectedBodyId}
-                sheetRef={sheetRef}
-              />
-            </ScaledPatrikaPreview>
-          ) : (
-            <div className="w-full max-w-[794px] mx-auto aspect-[210/297] bg-[#FBF9F5] border border-slate-200 rounded-md flex items-center justify-center gap-2 text-sm text-slate-500">
-              <Loader2 className="w-5 h-5 animate-spin text-[#C2410C]" />
-              <span>{L.updatingChartBtn}</span>
-            </div>
-          )}
+          <ScaledPatrikaPreview lang={lang}>
+            <JanmaPatrikaSheet
+              profile={profile}
+              lang={lang}
+              useOdiaDigits={useOdiaDigits}
+              showHouseNumbers={showHouseNumbers}
+              chartEditable={profile.chartMode === 'manual'}
+              activeBoxIndex={activeBoxIndex}
+              editingCenter={editingCenter}
+              onSelectBox={setActiveBoxIndex}
+              onSelectCenter={setEditingCenter}
+              onTogglePlanetInBox={handleTogglePlanetInBox}
+              onSetLagnaRashi={handleSetLagnaRashi}
+              onChangeBoxCustomText={handleChangeBoxCustomText}
+              onClearBox={handleClearBox}
+              onChangeCenterText={handleChangeCenterText}
+              sheetRef={sheetRef}
+            />
+          </ScaledPatrikaPreview>
         </div>
       </section>
     </div>

@@ -1,11 +1,29 @@
 import { useEffect } from 'react';
-import { CalendarClock, Compass, ScrollText, X } from 'lucide-react';
+import {
+  Activity,
+  BarChart3,
+  CalendarClock,
+  Compass,
+  Grid2X2,
+  HeartHandshake,
+  ScrollText,
+  SunMedium,
+  X,
+} from 'lucide-react';
 import type { Language } from '../shared/i18n.ts';
 import { PATRIKA_TEXT } from '../shared/patrikaI18n.ts';
 import { localizeDigits } from '../shared/astronomy.ts';
 import { PWAInstallButton } from './PWAInstallButton.tsx';
 
-export type AppView = 'workbench' | 'patrika' | 'dasha';
+export type AppView =
+  | 'workbench'
+  | 'vargas'
+  | 'strengths'
+  | 'panchanga'
+  | 'transits'
+  | 'matching'
+  | 'patrika'
+  | 'dasha';
 
 interface NavDrawerProps {
   open: boolean;
@@ -28,6 +46,7 @@ export function NavDrawer({
 }: NavDrawerProps) {
   const pt = PATRIKA_TEXT[lang];
   const d = (val: string | number) => localizeDigits(val, useOdiaDigits);
+  const or = lang === 'or';
 
   useEffect(() => {
     if (!open) return;
@@ -42,6 +61,64 @@ export function NavDrawer({
     onSelectView(view);
     onClose();
   };
+
+  const navItems: ReadonlyArray<{
+    id: AppView;
+    title: string;
+    sub: string;
+    icon: typeof Compass;
+    badge?: string;
+  }> = [
+    {
+      id: 'patrika',
+      title: pt.menuPatrikaTitle,
+      sub: pt.menuPatrikaSub,
+      icon: ScrollText,
+      badge: savedProfilesCount > 0 ? `${pt.menuSavedCount}: ${d(savedProfilesCount)}` : undefined,
+    },
+    {
+      id: 'workbench',
+      title: pt.menuWorkbenchTitle,
+      sub: pt.menuWorkbenchSub,
+      icon: Compass,
+    },
+    {
+      id: 'vargas',
+      title: or ? 'ବର୍ଗ ଚକ୍ର ଓ ଭାବ ଚଳିତ' : 'Vargas & Bhava Chalit',
+      sub: or ? 'D-1..D-60, ଅସ୍ତଙ୍ଗତ, ବର୍ଗୋତ୍ତମ, ଦୃଷ୍ଟି' : 'D-1 to D-60, conditions & aspects',
+      icon: Grid2X2,
+    },
+    {
+      id: 'strengths',
+      title: or ? 'ଷଡ଼ବଳ ଓ ଅଷ୍ଟକବର୍ଗ' : 'Shadbala & Ashtakavarga',
+      sub: or ? '୩୩୭ ବିନ୍ଦୁ, ବିଂଶୋପକ ଓ ଜୈମିନୀ' : '337 bindus, Vimshopaka & Jaimini',
+      icon: BarChart3,
+    },
+    {
+      id: 'panchanga',
+      title: or ? 'ପଞ୍ଚାଙ୍ଗ, ମୁହୂର୍ତ୍ତ ଓ ଘାତ' : 'Panchanga & Muhurta',
+      sub: or ? 'ତିଥି ଶେଷ, ଇଷ୍ଟକାଳ, ଅବକହଡ଼ା, ଘାତ' : 'End-times, Ishtakala & Ghataka',
+      icon: SunMedium,
+    },
+    {
+      id: 'transits',
+      title: or ? 'ଗୋଚର, ସାଢ଼େସାତୀ ଓ ଦଶା' : 'Transits & Extra Dashas',
+      sub: or ? 'ବେଧ, କକ୍ଷ୍ୟା, ଯୋଗିନୀ, ଅଷ୍ଟୋତ୍ତରୀ, ଚର' : 'Vedha, Sade Sati, Yogini & Chara',
+      icon: Activity,
+    },
+    {
+      id: 'matching',
+      title: or ? 'ବିବାହ ମେଳକ (କୁଣ୍ଡଳୀ)' : 'Kundali Matching',
+      sub: or ? '୩୬ ଗୁଣ, ଦଶକୂଟ ଓ ମାଙ୍ଗଳିକ ତୁଳନା' : '36 Guna, Dashakoota & Mangalika',
+      icon: HeartHandshake,
+    },
+    {
+      id: 'dasha',
+      title: pt.menuDashaTitle,
+      sub: pt.menuDashaSub,
+      icon: CalendarClock,
+    },
+  ];
 
   return (
     <div
@@ -79,83 +156,42 @@ export function NavDrawer({
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-2 overflow-y-auto">
-          <button
-            type="button"
-            onClick={() => handleChoose('workbench')}
-            className={`w-full text-left p-3.5 rounded-md border transition-colors cursor-pointer flex items-start gap-3 ${
-              activeView === 'workbench'
-                ? 'bg-orange-50/80 border-[#C2410C]/40 text-slate-900'
-                : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200'
-            }`}
-          >
-            <Compass
-              className={`w-5 h-5 shrink-0 mt-0.5 ${
-                activeView === 'workbench' ? 'text-[#C2410C]' : 'text-slate-500'
-              }`}
-            />
-            <span className="block min-w-0">
-              <span className="block text-sm font-semibold font-display-odia">
-                {pt.menuWorkbenchTitle}
-              </span>
-              <span className="block text-xs text-slate-500 mt-0.5">
-                {pt.menuWorkbenchSub}
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleChoose('patrika')}
-            className={`w-full text-left p-3.5 rounded-md border transition-colors cursor-pointer flex items-start gap-3 ${
-              activeView === 'patrika'
-                ? 'bg-[#FBF9F5] border-[#9A3412]/40 text-slate-900'
-                : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200'
-            }`}
-          >
-            <ScrollText
-              className={`w-5 h-5 shrink-0 mt-0.5 ${
-                activeView === 'patrika' ? 'text-[#9A3412]' : 'text-slate-500'
-              }`}
-            />
-            <span className="block min-w-0">
-              <span className="block text-sm font-semibold font-display-odia">
-                {pt.menuPatrikaTitle}
-              </span>
-              <span className="block text-xs text-slate-500 mt-0.5">
-                {pt.menuPatrikaSub}
-              </span>
-              {savedProfilesCount > 0 && (
-                <span className="block text-xs text-[#9A3412] mt-1 font-medium">
-                  {pt.menuSavedCount}: {d(savedProfilesCount)}
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleChoose(item.id)}
+                className={`w-full text-left p-3 rounded-md border transition-colors cursor-pointer flex items-start gap-3 ${
+                  active
+                    ? 'bg-orange-50/80 border-[#C2410C]/40 text-slate-900'
+                    : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
+                    active ? 'text-[#C2410C]' : 'text-slate-500'
+                  }`}
+                />
+                <span className="block min-w-0">
+                  <span className="block text-sm font-semibold font-display-odia">
+                    {item.title}
+                  </span>
+                  <span className="block text-[11px] text-slate-500 mt-0.5">
+                    {item.sub}
+                  </span>
+                  {item.badge && (
+                    <span className="block text-[11px] text-[#9A3412] mt-1 font-medium">
+                      {item.badge}
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleChoose('dasha')}
-            className={`w-full text-left p-3.5 rounded-md border transition-colors cursor-pointer flex items-start gap-3 ${
-              activeView === 'dasha'
-                ? 'bg-orange-50/70 border-[#B45309]/40 text-slate-900'
-                : 'bg-white border-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-200'
-            }`}
-          >
-            <CalendarClock
-              className={`w-5 h-5 shrink-0 mt-0.5 ${
-                activeView === 'dasha' ? 'text-[#B45309]' : 'text-slate-500'
-              }`}
-            />
-            <span className="block min-w-0">
-              <span className="block text-sm font-semibold font-display-odia">
-                {pt.menuDashaTitle}
-              </span>
-              <span className="block text-xs text-slate-500 mt-0.5">
-                {pt.menuDashaSub}
-              </span>
-            </span>
-          </button>
+              </button>
+            );
+          })}
         </nav>
 
         <div className="p-3 border-t border-slate-100 space-y-2.5">

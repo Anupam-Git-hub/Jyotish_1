@@ -3,7 +3,7 @@ import { Maximize2, Minimize2 } from 'lucide-react';
 import type { Language } from '../shared/i18n.ts';
 
 export const PATRIKA_BASE_WIDTH = 794;
-export const PATRIKA_BASE_HEIGHT = 1123; // Exact A4 portrait ratio (210:297)
+export const PATRIKA_BASE_HEIGHT = 1123; // Minimum A4 portrait ratio (210:297)
 
 interface ScaledPatrikaPreviewProps {
   lang: Language;
@@ -11,31 +11,39 @@ interface ScaledPatrikaPreviewProps {
 }
 
 /**
- * Scales the fixed 794x1123 A4 Janma Patrika sheet proportionally to fit
- * Android smartphone and tablet screens with zero clipping, while keeping
- * the inner sheet DOM unscaled for crisp JPG/PDF export and A4 printing.
+ * Scales the 794px-wide A4 Janma Patrika sheet proportionally to fit
+ * mobile and desktop preview columns with zero clipping, dynamically
+ * tracking actual sheet height as auto-resizing boxes grow.
  */
 export function ScaledPatrikaPreview({
   lang,
   children,
 }: ScaledPatrikaPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(PATRIKA_BASE_WIDTH);
+  const [sheetHeight, setSheetHeight] = useState<number>(PATRIKA_BASE_HEIGHT);
   const [zoomMode, setZoomMode] = useState<'fit' | 'actual'>('fit');
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
+    const outer = containerRef.current;
+    const inner = innerRef.current;
+    if (!outer) return;
 
     const measure = () => {
-      const w = el.clientWidth;
+      const w = outer.clientWidth;
       if (w > 0) setContainerWidth(w);
+      if (inner) {
+        const h = Math.max(PATRIKA_BASE_HEIGHT, Math.ceil(inner.scrollHeight));
+        setSheetHeight(h);
+      }
     };
 
     measure();
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(measure);
-      ro.observe(el);
+      ro.observe(outer);
+      if (inner) ro.observe(inner);
       return () => ro.disconnect();
     }
     window.addEventListener('resize', measure);
@@ -46,7 +54,7 @@ export function ScaledPatrikaPreview({
   const isScaledDown = fitScale < 0.96;
   const activeScale = zoomMode === 'fit' ? fitScale : 1;
   const scaledWidth = Math.round(PATRIKA_BASE_WIDTH * activeScale);
-  const scaledHeight = Math.round(PATRIKA_BASE_HEIGHT * activeScale);
+  const scaledHeight = Math.round(sheetHeight * activeScale);
   const offsetLeft =
     containerWidth > scaledWidth ? Math.floor((containerWidth - scaledWidth) / 2) : 0;
 
@@ -104,10 +112,11 @@ export function ScaledPatrikaPreview({
         }
       >
         <div
+          ref={innerRef}
           className="patrika-scale-inner"
           style={{
             width: `${PATRIKA_BASE_WIDTH}px`,
-            height: `${PATRIKA_BASE_HEIGHT}px`,
+            minHeight: `${PATRIKA_BASE_HEIGHT}px`,
             transform: activeScale < 1 ? `scale(${activeScale})` : 'none',
             transformOrigin: 'top left',
             marginLeft: zoomMode === 'fit' ? `${offsetLeft}px` : '0px',

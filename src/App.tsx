@@ -8,6 +8,7 @@ import {
   Loader2,
   Menu,
   RefreshCw,
+  Settings,
 } from 'lucide-react';
 import {
   formatDms,
@@ -31,12 +32,18 @@ import { PurbaBharatiyaChart } from './components/PurbaBharatiyaChart.tsx';
 import { DataTable } from './components/DataTable.tsx';
 import { ComparisonPanel } from './components/ComparisonPanel.tsx';
 import { NavDrawer, type AppView } from './components/NavDrawer.tsx';
+import { SettingsModal } from './components/SettingsModal.tsx';
 import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
 import { VimshottariDashaView } from './components/VimshottariDashaView.tsx';
 import { PanjikaDayStrip } from './components/PanjikaDayStrip.tsx';
 import { YogaDetailsSection } from './components/YogaDetailsSection.tsx';
 import { OfflineIndicator } from './components/OfflineIndicator.tsx';
 import { PWAInstallButton } from './components/PWAInstallButton.tsx';
+import { VargasAndChalitView } from './components/VargasAndChalitView.tsx';
+import { StrengthsAndAVView } from './components/StrengthsAndAVView.tsx';
+import { ExtendedPanchangaView } from './components/ExtendedPanchangaView.tsx';
+import { TransitsAndDashasView } from './components/TransitsAndDashasView.tsx';
+import { KundaliMatchingView } from './components/KundaliMatchingView.tsx';
 import { PATRIKA_TEXT } from './shared/patrikaI18n.ts';
 import { loadPersonProfiles } from './shared/profiles.ts';
 
@@ -76,10 +83,32 @@ function getDefaultNowIst(): { date: string; time: string } {
 export default function App() {
   const initialNow = useRef(getDefaultNowIst()).current;
 
-  const [lang, setLang] = useState<Language>('or');
-  const [useOdiaDigits, setUseOdiaDigits] = useState<boolean>(false);
-  const [nodeMode, setNodeMode] = useState<NodeDisplayMode>('both');
-  const [showHouseNumbers, setShowHouseNumbers] = useState<boolean>(true);
+  const readSavedSetting = <T,>(key: string, fallback: T): T => {
+    if (typeof window === 'undefined' || !window.localStorage) return fallback;
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw === null) return fallback;
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
+  };
+
+  const [lang, setLang] = useState<Language>(() => {
+    const saved = readSavedSetting<string>('jyotish_lang', 'or');
+    return saved === 'en' ? 'en' : 'or';
+  });
+  const [useOdiaDigits, setUseOdiaDigits] = useState<boolean>(() =>
+    readSavedSetting<boolean>('jyotish_odia_digits', false)
+  );
+  const [nodeMode, setNodeMode] = useState<NodeDisplayMode>(() => {
+    const saved = readSavedSetting<string>('jyotish_node_mode', 'both');
+    return saved === 'mean' || saved === 'true' ? saved : 'both';
+  });
+  const [showHouseNumbers, setShowHouseNumbers] = useState<boolean>(() =>
+    readSavedSetting<boolean>('jyotish_house_numbers', true)
+  );
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [selectedBodyId, setSelectedBodyId] = useState<BodyId | null>(null);
   const [selectedYogaId, setSelectedYogaId] = useState<string | null>(null);
   const [highlightedYogaBodies, setHighlightedYogaBodies] = useState<BodyId[]>([]);
@@ -90,6 +119,17 @@ export default function App() {
   );
   const [patrikaGenerateTrigger, setPatrikaGenerateTrigger] = useState<number>(0);
   const [dashaCalculateTrigger, setDashaCalculateTrigger] = useState<number>(0);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('jyotish_lang', JSON.stringify(lang));
+      window.localStorage.setItem('jyotish_odia_digits', JSON.stringify(useOdiaDigits));
+      window.localStorage.setItem('jyotish_node_mode', JSON.stringify(nodeMode));
+      window.localStorage.setItem('jyotish_house_numbers', JSON.stringify(showHouseNumbers));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lang, useOdiaDigits, nodeMode, showHouseNumbers]);
 
   const [form, setForm] = useState<FormState>({
     date: initialNow.date,
@@ -459,6 +499,28 @@ export default function App() {
         savedProfilesCount={savedProfilesCount}
       />
 
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        lang={lang}
+        onChangeLang={setLang}
+        useOdiaDigits={useOdiaDigits}
+        onChangeOdiaDigits={setUseOdiaDigits}
+        nodeMode={nodeMode}
+        onChangeNodeMode={setNodeMode}
+        showHouseNumbers={showHouseNumbers}
+        onToggleHouseNumbers={() => setShowHouseNumbers((v) => !v)}
+        activeWindow={activeWindow}
+        onChangeWindow={handleWindowSwitch}
+        onResetDefaults={() => {
+          setLang('or');
+          setUseOdiaDigits(false);
+          setNodeMode('both');
+          setShowHouseNumbers(true);
+          handleWindowSwitch('swiss');
+        }}
+      />
+
       {/* Strict 3-Zone Top Bar Contract with Left Hamburger Trigger */}
       <header className="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-[1280px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-8">
@@ -531,46 +593,103 @@ export default function App() {
           ) : (
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
               <span className="text-slate-800 whitespace-nowrap shrink-0">
-                {PATRIKA_TEXT[lang].menuDashaTitle}
+                {activeView === 'dasha'
+                  ? PATRIKA_TEXT[lang].menuDashaTitle
+                  : activeView === 'vargas'
+                    ? lang === 'or' ? 'ବର୍ଗ ଚକ୍ର ଓ ଭାବ ଚଳିତ' : 'Vargas & Bhava Chalit'
+                    : activeView === 'strengths'
+                      ? lang === 'or' ? 'ଷଡ଼ବଳ ଓ ଅଷ୍ଟକବର୍ଗ' : 'Shadbala & Ashtakavarga'
+                      : activeView === 'panchanga'
+                        ? lang === 'or' ? 'ପଞ୍ଚାଙ୍ଗ ଓ ମୁହୂର୍ତ୍ତ' : 'Panchanga & Muhurta'
+                        : activeView === 'transits'
+                          ? lang === 'or' ? 'ଗୋଚର ଓ ଦଶା' : 'Transits & Dashas'
+                          : lang === 'or' ? 'ବିବାହ ମେଳକ' : 'Kundali Matching'}
               </span>
             </nav>
           )}
 
-          <button
-            type="button"
-            onClick={() => {
-              if (activeView === 'patrika') {
-                setPatrikaGenerateTrigger((n) => n + 1);
-              } else if (activeView === 'dasha') {
-                setDashaCalculateTrigger((n) => n + 1);
-              } else {
-                generateChart();
-              }
-            }}
-            disabled={activeView === 'workbench' && isBusy}
-            className="px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 sm:gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
-          >
-            {activeView === 'workbench' && isBusy ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-            ) : (
-              <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label={lang === 'or' ? 'ସେଟିଂସ୍' : 'Settings'}
+              title={lang === 'or' ? 'ସେଟିଂସ୍' : 'Settings'}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-md flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+            >
+              <Settings className="w-[18px] h-[18px]" />
+            </button>
+
+            {activeView !== 'patrika' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeView === 'dasha') {
+                    setDashaCalculateTrigger((n) => n + 1);
+                  } else {
+                    generateChart();
+                  }
+                }}
+                disabled={activeView === 'workbench' && isBusy}
+                className="px-2.5 sm:px-4 py-2 text-[11px] sm:text-xs font-semibold text-white bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 sm:gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C2410C]"
+              >
+                {activeView === 'workbench' && isBusy ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>
+                  {activeView === 'dasha'
+                    ? lang === 'or'
+                      ? 'ଦଶା ଗଣନା'
+                      : 'Calculate'
+                    : isBusy
+                      ? t.generatingBtn
+                      : t.generateBtn}
+                </span>
+              </button>
             )}
-            <span>
-              {activeView === 'patrika'
-                ? lang === 'or'
-                  ? 'ଅଦ୍ୟତନ'
-                  : 'Update'
-                : activeView === 'dasha'
-                  ? lang === 'or'
-                    ? 'ଦଶା ଗଣନା'
-                    : 'Calculate'
-                  : isBusy
-                    ? t.generatingBtn
-                    : t.generateBtn}
-            </span>
-          </button>
+          </div>
         </div>
       </header>
+
+      {/* Scrollable Quick Workspace Switcher (user-friendly 1-tap navigation on desktop & mobile) */}
+      <div className="no-print bg-white border-b border-slate-200">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-5 overflow-x-auto">
+          <div className="flex items-center gap-1 py-2 min-w-max" role="tablist" aria-label="Workspace tabs">
+            {([
+              { id: 'patrika', label: lang === 'or' ? 'ଜନ୍ମ ପତ୍ରିକା' : 'Janma Patrika' },
+              { id: 'workbench', label: lang === 'or' ? 'ଲଗ୍ନ ଚକ୍ର' : 'Lagna Chart' },
+              { id: 'vargas', label: lang === 'or' ? 'ବର୍ଗ ଓ ଭାବ' : 'Vargas & Bhava' },
+              { id: 'strengths', label: lang === 'or' ? 'ଷଡ଼ବଳ ଓ AV' : 'Shadbala & AV' },
+              { id: 'panchanga', label: lang === 'or' ? 'ପଞ୍ଚାଙ୍ଗ' : 'Panchanga' },
+              { id: 'transits', label: lang === 'or' ? 'ଗୋଚର ଓ ଦଶା' : 'Transits & Dashas' },
+              { id: 'matching', label: lang === 'or' ? 'ମେଳକ' : 'Matching' },
+              { id: 'dasha', label: lang === 'or' ? 'ବିଂଶୋତ୍ତରୀ ଦଶା' : 'Vimshottari' },
+            ] as const).map((tab) => {
+              const active = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setActiveView(tab.id);
+                    window.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#C2410C] text-white'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-5 py-5 sm:py-8 space-y-8 sm:space-y-10 patrika-print-root">
         {activeView === 'patrika' && (
@@ -598,6 +717,48 @@ export default function App() {
           />
         )}
 
+        {activeView === 'vargas' && (
+          <VargasAndChalitView
+            chart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+            nodeMode={nodeMode}
+            showHouseNumbers={showHouseNumbers}
+          />
+        )}
+
+        {activeView === 'strengths' && (
+          <StrengthsAndAVView
+            chart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+          />
+        )}
+
+        {activeView === 'panchanga' && (
+          <ExtendedPanchangaView
+            chart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+          />
+        )}
+
+        {activeView === 'transits' && (
+          <TransitsAndDashasView
+            chart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+          />
+        )}
+
+        {activeView === 'matching' && (
+          <KundaliMatchingView
+            activeChart={chart}
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+          />
+        )}
+
         <div className={activeView === 'workbench' ? 'space-y-10 no-print' : 'hidden no-print'}>
         {/* Intro Heading & Interactive Display Controls Toolbar */}
         <section className="flex flex-col gap-6 border-b border-slate-200 pb-6">
@@ -611,177 +772,27 @@ export default function App() {
             </p>
           </div>
 
-          {/* Workspace Display Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4">
-              {/* Engine Window Switcher: NASA JPL / Swiss Ephemeris / Compare */}
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 max-w-full">
-                <span className="text-xs text-slate-500 whitespace-nowrap">
-                  {t.windowLabel}
-                </span>
-                <div
-                  role="group"
-                  aria-label={t.windowLabel}
-                  className="inline-flex flex-wrap p-0.5 bg-slate-200/80 rounded-md max-w-full"
-                >
-                  {([
-                    { id: 'swiss', label: t.windowSwiss },
-                    { id: 'jpl', label: t.windowJpl },
-                    { id: 'compare', label: t.windowCompare },
-                  ] as const).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleWindowSwitch(item.id)}
-                      className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        activeWindow === item.id
-                          ? 'bg-white text-[#C2410C] shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Language Toggle: Odia / English */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 whitespace-nowrap">
-                  {t.langToggleLabel}
-                </span>
-                <div
-                  role="group"
-                  aria-label={t.langToggleLabel}
-                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setLang('or')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      lang === 'or'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    ଓଡ଼ିଆ
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLang('en')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      lang === 'en'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    English
-                  </button>
-                </div>
-              </div>
-
-              {/* Numerals Toggle: Odia / Arabic */}
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-500 whitespace-nowrap">
-                  {t.digitToggleLabel}
-                </span>
-                <div
-                  role="group"
-                  aria-label={t.digitToggleLabel}
-                  className="inline-flex p-0.5 bg-slate-200/80 rounded-md"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setUseOdiaDigits(false)}
-                    className={`px-3 py-1.5 text-xs font-semibold font-data rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      !useOdiaDigits
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    123
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setUseOdiaDigits(true)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      useOdiaDigits
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    ୧୨୩
-                  </button>
-                </div>
-              </div>
-
-              {/* Rahu/Ketu Node Mode Toggle */}
-              <div className="flex flex-wrap items-center gap-2 max-w-full">
-                <span className="text-xs text-slate-500 whitespace-nowrap">
-                  {t.nodeViewLabel}
-                </span>
-                <div
-                  role="group"
-                  aria-label={t.nodeViewLabel}
-                  className="inline-flex flex-wrap p-0.5 bg-slate-200/80 rounded-md max-w-full"
-                >
-                  {(['both', 'mean', 'true'] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setNodeMode(mode)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                        nodeMode === mode
-                          ? 'bg-white text-[#1E3A8A] shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {mode === 'both'
-                        ? t.nodeBoth
-                        : mode === 'mean'
-                          ? t.nodeMean
-                          : t.nodeTrue}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* House Numbers Secondary Toggle */}
+          {/* Export Actions (All settings live inside the header Gear icon) */}
+          {chart && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setShowHouseNumbers((v) => !v)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  showHouseNumbers
-                    ? 'bg-white border-slate-400 text-slate-900'
-                    : 'bg-transparent border-slate-300 text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={handleExportSvg}
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
               >
-                {t.houseToggle}: {showHouseNumbers ? (lang === 'or' ? 'ଅଛି' : 'On') : (lang === 'or' ? 'ନାହିଁ' : 'Off')}
+                <Download className="w-3.5 h-3.5" />
+                <span>{t.exportSvg}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportJson}
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <FileJson className="w-3.5 h-3.5" />
+                <span>{t.exportJson}</span>
               </button>
             </div>
-
-            {/* Export Actions */}
-            {chart && (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleExportSvg}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>{t.exportSvg}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportJson}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
-                >
-                  <FileJson className="w-3.5 h-3.5" />
-                  <span>{t.exportJson}</span>
-                </button>
-              </div>
-            )}
-          </div>
+          )}
         </section>
 
         {/* Asymmetric Split Console: Left Parameter Form + Right Dominant SVG Chart Stage */}

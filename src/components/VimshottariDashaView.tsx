@@ -478,71 +478,7 @@ export function VimshottariDashaView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
-            {/* Language Toggle */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 whitespace-nowrap">
-                {t.langToggleLabel}
-              </span>
-              <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('or')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                    lang === 'or'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  ଓଡ଼ିଆ
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeLang('en')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                    lang === 'en'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  English
-                </button>
-              </div>
-            </div>
-
-            {/* Numeral Toggle */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 whitespace-nowrap">
-                {t.digitToggleLabel}
-              </span>
-              <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
-                <button
-                  type="button"
-                  onClick={() => onChangeOdiaDigits(false)}
-                  className={`px-3 py-1.5 text-xs font-semibold font-data rounded transition-colors cursor-pointer ${
-                    !useOdiaDigits
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  123
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChangeOdiaDigits(true)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer ${
-                    useOdiaDigits
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  ୧୨୩
-                </button>
-              </div>
-            </div>
-          </div>
-
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
