@@ -422,14 +422,14 @@ export function ManualLagnaChart({
                 onBoxClick ? 'cursor-pointer group focus:outline-none' : undefined
               }
             >
-              {/* Chamber fill: subtle warm tint for Lagna; interactive highlight only on screen */}
+              {/* Chamber fill: light neutral tint for Lagna so black text prints crisp on B&W */}
               <polygon
                 points={ch.points}
                 fill={
                   isActive
                     ? '#FFEDD5'
                     : isLagna
-                      ? '#FFF3E4'
+                      ? '#F1EFEA'
                       : 'transparent'
                 }
                 className={
@@ -440,15 +440,15 @@ export function ManualLagnaChart({
               />
 
               <g clipPath={`url(#manual-chamber-clip-${ch.rashiIndex})`}>
-                {/* Prefilled Rashi label (bold serif, vermilion) */}
+                {/* Prefilled Rashi label (bold serif, high-contrast dark ink) */}
                 <text
                   x={labelX}
                   y={ch.labelY}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize={ch.kind === 'rect' ? 22 : 20}
+                  fontSize={ch.kind === 'rect' ? 24 : 22}
                   fontWeight="700"
-                  fill={isLagna ? '#9A3412' : '#7C2D12'}
+                  fill="#1C1917"
                   style={{
                     fontFamily:
                       "'Noto Serif Oriya', 'Noto Sans Oriya', Georgia, serif",
@@ -464,9 +464,9 @@ export function ManualLagnaChart({
                     y={ch.houseY}
                     textAnchor="middle"
                     dominantBaseline="central"
-                    fontSize={ch.kind === 'rect' ? 18 : 17}
-                    fontWeight="600"
-                    fill="#64748B"
+                    fontSize={ch.kind === 'rect' ? 19.5 : 18.5}
+                    fontWeight="700"
+                    fill="#1E293B"
                     style={{
                       fontFamily:
                         "'Noto Sans Oriya', 'Plus Jakarta Sans', system-ui, sans-serif",
@@ -486,14 +486,14 @@ export function ManualLagnaChart({
                     fontSize={
                       ch.kind === 'rect'
                         ? lang === 'or'
+                          ? 20.5
+                          : 17
+                        : lang === 'or'
                           ? 19
                           : 16
-                        : lang === 'or'
-                          ? 17.5
-                          : 15
                     }
                     fontWeight="700"
-                    fill="#C2410C"
+                    fill="#000000"
                     style={{
                       fontFamily:
                         "'Noto Serif Oriya', 'Noto Sans Oriya', Georgia, serif",
@@ -503,7 +503,7 @@ export function ManualLagnaChart({
                   </text>
                 )}
 
-                {/* Manually filled planets / custom text (distinct clean sans ink, NO degree, NO retro) */}
+                {/* Manually filled planets / custom text (distinct clean sans pure black ink, NO degree, NO retro) */}
                 {lines.map((line, lineIdx) => {
                   const yPos =
                     anchor.y + (lineIdx - (lines.length - 1) / 2) * lineHeight;
@@ -515,9 +515,9 @@ export function ManualLagnaChart({
                       textAnchor="middle"
                       dominantBaseline="central"
                       fontSize={fontSize}
-                      fontWeight="500"
+                      fontWeight="600"
                       fontStyle={lang === 'en' ? 'italic' : 'normal'}
-                      fill="#0F172A"
+                      fill="#000000"
                       style={{
                         fontFamily:
                           "'Noto Sans Oriya', 'Plus Jakarta Sans', system-ui, sans-serif",
@@ -532,17 +532,17 @@ export function ManualLagnaChart({
           );
         })}
 
-        {/* Open-frame horizontal & vertical dividing lines */}
-        <line x1={B1} y1="0" x2={B1} y2="600" stroke="#7C2D12" strokeWidth="2.4" />
-        <line x1={B2} y1="0" x2={B2} y2="600" stroke="#7C2D12" strokeWidth="2.4" />
-        <line x1="0" y1={B1} x2="600" y2={B1} stroke="#7C2D12" strokeWidth="2.4" />
-        <line x1="0" y1={B2} x2="600" y2={B2} stroke="#7C2D12" strokeWidth="2.4" />
+        {/* Open-frame horizontal & vertical dividing lines (high-contrast for B&W print) */}
+        <line x1={B1} y1="0" x2={B1} y2="600" stroke="#1C1917" strokeWidth="2.9" />
+        <line x1={B2} y1="0" x2={B2} y2="600" stroke="#1C1917" strokeWidth="2.9" />
+        <line x1="0" y1={B1} x2="600" y2={B1} stroke="#1C1917" strokeWidth="2.9" />
+        <line x1="0" y1={B2} x2="600" y2={B2} stroke="#1C1917" strokeWidth="2.9" />
 
         {/* Oblique corner diagonals */}
-        <line x1="0" y1="0" x2={B1} y2={B1} stroke="#7C2D12" strokeWidth="2.4" />
-        <line x1="600" y1="0" x2={B2} y2={B1} stroke="#7C2D12" strokeWidth="2.4" />
-        <line x1="0" y1="600" x2={B1} y2={B2} stroke="#7C2D12" strokeWidth="2.4" />
-        <line x1="600" y1="600" x2={B2} y2={B2} stroke="#7C2D12" strokeWidth="2.4" />
+        <line x1="0" y1="0" x2={B1} y2={B1} stroke="#1C1917" strokeWidth="2.9" />
+        <line x1="600" y1="0" x2={B2} y2={B1} stroke="#1C1917" strokeWidth="2.9" />
+        <line x1="0" y1="600" x2={B1} y2={B2} stroke="#1C1917" strokeWidth="2.9" />
+        <line x1="600" y1="600" x2={B2} y2={B2} stroke="#1C1917" strokeWidth="2.9" />
 
         {/* Optional clickable center box */}
         <rect
@@ -563,9 +563,9 @@ export function ManualLagnaChart({
             textAnchor="middle"
             dominantBaseline="central"
             fontSize={manualChart.centerText.trim().length >= 6 ? 34 : 44}
-            fontWeight="600"
+            fontWeight="700"
             fontStyle={lang === 'en' ? 'italic' : 'normal'}
-            fill="#0F172A"
+            fill="#000000"
             pointerEvents="none"
             style={{
               fontFamily: useOdiaDigits

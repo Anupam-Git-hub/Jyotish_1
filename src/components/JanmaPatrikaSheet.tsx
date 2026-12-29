@@ -32,7 +32,7 @@ interface JanmaPatrikaSheetProps {
 }
 
 /**
- * Minimal traditional geometric corner ornament in antique gold & vermilion.
+ * High-contrast traditional geometric corner ornament (crisp on both color & B&W printers).
  */
 function CornerOrnament({ className }: { className: string }) {
   return (
@@ -43,13 +43,13 @@ function CornerOrnament({ className }: { className: string }) {
     >
       <path
         d="M3 3 L31 3 L31 6.5 L6.5 6.5 L6.5 31 L3 31 Z"
-        fill="#9A3412"
-        opacity="0.88"
+        fill="#3F160A"
+        opacity="0.95"
       />
       <path
         d="M11 11 L24 11 L24 13.5 L13.5 13.5 L13.5 24 L11 24 Z"
-        fill="#B45309"
-        opacity="0.88"
+        fill="#5C1D0C"
+        opacity="0.9"
       />
       <rect
         x="17"
@@ -57,14 +57,14 @@ function CornerOrnament({ className }: { className: string }) {
         width="4.5"
         height="4.5"
         transform="rotate(45 19.25 19.25)"
-        fill="#9A3412"
+        fill="#1C1917"
       />
     </svg>
   );
 }
 
 /**
- * Pure vector SVG Lord Ganesha emblem in deep vermilion & antique gold.
+ * High-contrast vector SVG Lord Ganesha emblem tuned for crisp B&W and color printing.
  */
 function GaneshaEmblem() {
   return (
@@ -72,121 +72,121 @@ function GaneshaEmblem() {
       viewBox="0 0 100 100"
       role="img"
       aria-label="Lord Ganesha"
-      className="w-[62px] h-[62px] select-none shrink-0"
+      className="w-[58px] h-[58px] select-none shrink-0"
     >
       <path
         d="M22 46 A30 30 0 0 1 78 46"
         fill="none"
-        stroke="#B45309"
-        strokeWidth="1.8"
+        stroke="#5C1D0C"
+        strokeWidth="2"
         strokeDasharray="2 3.5"
         strokeLinecap="round"
-        opacity="0.7"
+        opacity="0.82"
       />
-      <path d="M36 28 C37 20, 43 16, 50 15 C57 16, 63 20, 64 28 Z" fill="#9A3412" />
+      <path d="M36 28 C37 20, 43 16, 50 15 C57 16, 63 20, 64 28 Z" fill="#3F160A" />
       <path
         d="M42 16 C43 11, 47 9, 50 8 C53 9, 57 11, 58 16"
         fill="none"
-        stroke="#B45309"
-        strokeWidth="2.4"
+        stroke="#5C1D0C"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <circle cx="50" cy="6.5" r="2.2" fill="#B45309" />
+      <circle cx="50" cy="6.5" r="2.2" fill="#3F160A" />
       <path
         d="M34 29 Q50 25 66 29"
         fill="none"
-        stroke="#B45309"
+        stroke="#5C1D0C"
         strokeWidth="2.6"
         strokeLinecap="round"
       />
       <path
         d="M33 34 C19 30, 10 38, 12 52 C13 62, 22 68, 30 63 C31 58, 31 52, 33 48"
         fill="none"
-        stroke="#9A3412"
-        strokeWidth="3.2"
+        stroke="#3F160A"
+        strokeWidth="3.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M28 40 C20 39, 17 45, 19 52 C20 57, 25 59, 28 56"
         fill="none"
-        stroke="#B45309"
-        strokeWidth="1.5"
+        stroke="#5C1D0C"
+        strokeWidth="1.7"
         strokeLinecap="round"
       />
       <path
         d="M67 34 C81 30, 90 38, 88 52 C87 62, 78 68, 70 63 C69 58, 69 52, 67 48"
         fill="none"
-        stroke="#9A3412"
-        strokeWidth="3.2"
+        stroke="#3F160A"
+        strokeWidth="3.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M72 40 C80 39, 83 45, 81 52 C80 57, 75 59, 72 56"
         fill="none"
-        stroke="#B45309"
-        strokeWidth="1.5"
+        stroke="#5C1D0C"
+        strokeWidth="1.7"
         strokeLinecap="round"
       />
       <path
         d="M34 32 C34 27, 66 27, 66 32 C68 42, 67 54, 60 61"
         fill="none"
-        stroke="#9A3412"
-        strokeWidth="3"
+        stroke="#3F160A"
+        strokeWidth="3.1"
         strokeLinecap="round"
       />
       <path
         d="M34 32 C32 42, 33 54, 40 61"
         fill="none"
-        stroke="#9A3412"
-        strokeWidth="3"
+        stroke="#3F160A"
+        strokeWidth="3.1"
         strokeLinecap="round"
       />
       <path
         d="M46 34 C46 40, 54 40, 54 34"
         fill="none"
-        stroke="#B45309"
-        strokeWidth="2.1"
+        stroke="#5C1D0C"
+        strokeWidth="2.2"
         strokeLinecap="round"
       />
-      <line x1="50" y1="33" x2="50" y2="41.5" stroke="#9A3412" strokeWidth="2.1" strokeLinecap="round" />
-      <circle cx="50" cy="44" r="1.4" fill="#9A3412" />
-      <path d="M38 45 Q42.5 42.5 46 45" fill="none" stroke="#9A3412" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="42.5" cy="47.5" r="1.5" fill="#9A3412" />
-      <path d="M54 45 Q57.5 42.5 62 45" fill="none" stroke="#9A3412" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="57.5" cy="47.5" r="1.5" fill="#9A3412" />
-      <path d="M40 59 L36 65" fill="none" stroke="#B45309" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M60 59 Q64 64 67 66" fill="none" stroke="#B45309" strokeWidth="2.4" strokeLinecap="round" />
+      <line x1="50" y1="33" x2="50" y2="41.5" stroke="#3F160A" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="50" cy="44" r="1.5" fill="#1C1917" />
+      <path d="M38 45 Q42.5 42.5 46 45" fill="none" stroke="#1C1917" strokeWidth="2.1" strokeLinecap="round" />
+      <circle cx="42.5" cy="47.5" r="1.6" fill="#1C1917" />
+      <path d="M54 45 Q57.5 42.5 62 45" fill="none" stroke="#1C1917" strokeWidth="2.1" strokeLinecap="round" />
+      <circle cx="57.5" cy="47.5" r="1.6" fill="#1C1917" />
+      <path d="M40 59 L36 65" fill="none" stroke="#5C1D0C" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M60 59 Q64 64 67 66" fill="none" stroke="#5C1D0C" strokeWidth="2.4" strokeLinecap="round" />
       <path
         d="M45 50 C43 60, 44 74, 52 80 C61 86, 72 82, 71 73 C70 67, 62 67, 61 73 C60 76, 63 78, 65 76"
         fill="none"
-        stroke="#9A3412"
-        strokeWidth="4.2"
+        stroke="#3F160A"
+        strokeWidth="4.3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M55 50 C54 58, 54 66, 58 70"
         fill="none"
-        stroke="#9A3412"
-        strokeWidth="2.6"
+        stroke="#3F160A"
+        strokeWidth="2.7"
         strokeLinecap="round"
       />
       <path
         d="M32 88 Q50 93 68 88"
         fill="none"
-        stroke="#B45309"
-        strokeWidth="2.2"
+        stroke="#5C1D0C"
+        strokeWidth="2.3"
         strokeLinecap="round"
       />
-      <circle cx="50" cy="92.5" r="2" fill="#9A3412" />
+      <circle cx="50" cy="92.5" r="2.1" fill="#3F160A" />
     </svg>
   );
 }
 
 /**
- * Pure vector SVG auspicious Swastik emblem with four sacred bindus.
+ * High-contrast vector SVG auspicious Swastik emblem tuned for crisp B&W and color printing.
  */
 function SwastikEmblem() {
   return (
@@ -194,9 +194,9 @@ function SwastikEmblem() {
       viewBox="0 0 100 100"
       role="img"
       aria-label="Swastik"
-      className="w-[54px] h-[54px] select-none shrink-0"
+      className="w-[52px] h-[52px] select-none shrink-0"
     >
-      <g fill="none" stroke="#9A3412" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="#3F160A" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M50 50 V18 H82" />
         <path d="M50 50 H82 V82" />
         <path d="M50 50 V82 H18" />
@@ -206,10 +206,10 @@ function SwastikEmblem() {
         <path d="M18 82 L12 76" strokeWidth="5.5" />
         <path d="M18 18 L24 12" strokeWidth="5.5" />
       </g>
-      <circle cx="34" cy="34" r="5" fill="#B45309" />
-      <circle cx="66" cy="34" r="5" fill="#B45309" />
-      <circle cx="66" cy="66" r="5" fill="#B45309" />
-      <circle cx="34" cy="66" r="5" fill="#B45309" />
+      <circle cx="34" cy="34" r="5" fill="#1C1917" />
+      <circle cx="66" cy="34" r="5" fill="#1C1917" />
+      <circle cx="66" cy="66" r="5" fill="#1C1917" />
+      <circle cx="34" cy="66" r="5" fill="#1C1917" />
     </svg>
   );
 }
@@ -259,15 +259,17 @@ export function JanmaPatrikaSheet({
     { label: L.fieldAuspiciousName, value: profile.auspiciousName },
   ];
 
-  // Clear visual typographic difference:
-  // Prefilled labels -> Bold Serif in deep vermilion (#7C2D12)
-  // Manually filled data -> Clean upright Sans (italic on English) in rich dark ink (#0F172A)
+  // Clear B&W-friendly visual distinction (no reliance on color alone):
+  // Prefilled labels -> Larger Bold Serif in deep dark espresso-vermilion (#3F160A)
+  // Manually filled data -> Larger Clean Regular Sans (italic on English) in pure black (#000000)
   const prefilledLabelCls =
-    'text-[13.5px] font-bold text-[#7C2D12] leading-[1.35] font-display-odia';
+    lang === 'or'
+      ? 'text-[15px] font-bold text-[#3F160A] leading-[1.38] font-display-odia'
+      : 'text-[13.5px] font-bold text-[#3F160A] leading-[1.35] font-display-odia';
   const manualValueCls =
     lang === 'en'
-      ? 'text-[15px] font-medium italic text-[#0F172A] leading-[1.38] font-sans break-words'
-      : 'text-[15px] font-medium text-[#0F172A] leading-[1.42] font-sans break-words';
+      ? 'text-[15.5px] font-normal italic text-[#000000] leading-[1.38] font-sans break-words'
+      : 'text-[16px] font-normal text-[#000000] leading-[1.42] font-sans break-words';
 
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -275,12 +277,12 @@ export function JanmaPatrikaSheet({
     <div
       id="patrika-sheet"
       ref={sheetRef}
-      className="patrika-sheet-frame relative w-[794px] min-h-[1123px] h-auto max-w-none bg-[#FBF9F5] text-slate-900 shadow-sm p-4 flex flex-col box-border"
+      className="patrika-sheet-frame relative w-[794px] min-h-[1123px] h-auto max-w-none bg-[#FCFAF7] text-black shadow-sm p-3 flex flex-col box-border"
     >
-      {/* Outer Vermilion Archival Border */}
-      <div className="relative flex-1 border-[2.5px] border-[#9A3412] p-1.5 flex flex-col">
-        {/* Inner Antique Gold Hairline Border */}
-        <div className="relative flex-1 border border-[#B45309]/85 px-6 py-4 flex flex-col gap-4">
+      {/* Outer High-Contrast Archival Border */}
+      <div className="relative flex-1 border-[2.5px] border-[#3F160A] p-1.5 flex flex-col">
+        {/* Inner Crisp Hairline Border */}
+        <div className="relative flex-1 border-[1.2px] border-[#3F160A]/85 px-5 py-3.5 flex flex-col gap-3.5">
           {/* Four Corner Ornaments */}
           <CornerOrnament className="absolute top-1 left-1" />
           <CornerOrnament className="absolute top-1 right-1 scale-x-[-1]" />
@@ -288,25 +290,25 @@ export function JanmaPatrikaSheet({
           <CornerOrnament className="absolute bottom-1 right-1 scale-[-1]" />
 
           {/* Header Band — Ganesha | Invocation & Title | Swastik */}
-          <header className="shrink-0 grid grid-cols-[74px_1fr_74px] items-center gap-2 pt-1 pb-2.5 px-2 border-b border-[#B45309]/50">
+          <header className="shrink-0 grid grid-cols-[68px_1fr_68px] items-center gap-2 pt-0.5 pb-2 px-1 border-b-[1.5px] border-[#3F160A]/75">
             <div className="flex items-center justify-center">
               <GaneshaEmblem />
             </div>
 
             <div className="text-center min-w-0 px-1">
-              <p className="text-[17px] font-bold text-[#9A3412] tracking-wide font-display-odia">
+              <p className="text-[17.5px] font-bold text-[#3F160A] tracking-wide font-display-odia whitespace-nowrap">
                 {L.invocation}
               </p>
-              <p className="mt-1 text-[12.5px] font-semibold text-[#7C2D12]/90 leading-snug font-display-odia">
+              <p className="mt-0.5 text-[12.5px] font-semibold text-[#1C1917] leading-snug font-display-odia">
                 {L.invocationPrayer}
               </p>
-              <h1 className="mt-1 text-[32px] leading-tight font-bold text-[#7C2D12] font-display-odia">
+              <h1 className="mt-0.5 text-[32px] leading-tight font-bold text-[#29150E] font-display-odia whitespace-nowrap">
                 {L.docTitle}
               </h1>
               <div className="mt-1 flex items-center justify-center gap-2">
-                <span className="h-px w-16 bg-[#B45309]/65" />
-                <span className="w-1.5 h-1.5 rotate-45 bg-[#9A3412]" />
-                <span className="h-px w-16 bg-[#B45309]/65" />
+                <span className="h-[1.2px] w-16 bg-[#3F160A]/80" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#1C1917]" />
+                <span className="h-[1.2px] w-16 bg-[#3F160A]/80" />
               </div>
             </div>
 
@@ -315,44 +317,60 @@ export function JanmaPatrikaSheet({
             </div>
           </header>
 
-          {/* SECTION 1: Birth & Child Details in TWO Columns (No horizontal reference lines) */}
-          <section className="shrink-0 border border-[#B45309]/45 bg-white/60 px-4 py-3">
-            <div className="grid grid-cols-2 gap-x-6">
-              {/* Column 1 */}
-              <div className="flex flex-col justify-between gap-2 pr-3 border-r border-[#B45309]/30">
-                {leftColumnRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="grid grid-cols-[48%_52%] items-baseline gap-2 py-[2px]"
-                  >
-                    <span className={prefilledLabelCls}>{row.label} :</span>
-                    <span className={manualValueCls}>
-                      {row.value.trim() ? row.value.trim() : '\u00A0'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Column 2 */}
-              <div className="flex flex-col justify-between gap-2 pl-1">
-                {rightColumnRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="grid grid-cols-[48%_52%] items-baseline gap-2 py-[2px]"
-                  >
-                    <span className={prefilledLabelCls}>{row.label} :</span>
-                    <span className={manualValueCls}>
-                      {row.value.trim() ? row.value.trim() : '\u00A0'}
-                    </span>
-                  </div>
-                ))}
-              </div>
+          {/* SECTION 1: Enlarged Birth & Child Details in TWO High-Contrast Columns (No horizontal lines) */}
+          <section className="shrink-0 border-[1.5px] border-[#3F160A]/80 bg-white px-4 py-3.5">
+            <div className="grid grid-cols-2 gap-x-5">
+              {[
+                { rows: leftColumnRows, cls: 'pr-3 border-r border-[#3F160A]/50' },
+                { rows: rightColumnRows, cls: 'pl-1' },
+              ].map((col, colIdx) => (
+                <div
+                  key={colIdx}
+                  className={`flex flex-col justify-between gap-2.5 ${col.cls}`}
+                >
+                  {col.rows.map((row) => {
+                    // For long Odia labels (e.g. ଶିଶୁର ଶୁଭାନାମ (ଆଦ୍ୟାକ୍ଷର) :, ଜନ୍ମ ସମୟରେ ମହାଦଶା :), keep label + colon on one line
+                    const singleLineOdia = lang === 'or' && row.label.length >= 16;
+                    return (
+                      <div
+                        key={row.label}
+                        className={
+                          singleLineOdia
+                            ? 'flex items-baseline gap-2 py-[2px]'
+                            : lang === 'or'
+                              ? 'grid grid-cols-[46%_54%] items-baseline gap-1.5 py-[2px]'
+                              : 'grid grid-cols-[48%_52%] items-baseline gap-1.5 py-[2px]'
+                        }
+                      >
+                        <span
+                          className={
+                            singleLineOdia
+                              ? `${prefilledLabelCls} whitespace-nowrap shrink-0`
+                              : prefilledLabelCls
+                          }
+                        >
+                          {row.label}&nbsp;:
+                        </span>
+                        <span
+                          className={
+                            singleLineOdia
+                              ? `${manualValueCls} flex-1 min-w-0`
+                              : manualValueCls
+                          }
+                        >
+                          {row.value.trim() ? row.value.trim() : '\u00A0'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           </section>
 
-          {/* SECTION 2 (MIDDLE): Manually Editable Lagna Chart (NO heading above) + Rashi Chakra Figure */}
-          <section className="shrink-0 py-1.5 flex flex-col items-center gap-2">
-            <div className="w-full grid grid-cols-2 gap-5 items-center justify-items-center">
+          {/* SECTION 2 (MIDDLE): Compact High-Contrast Lagna Chakra (NO heading above) + Rashi Chakra Figure */}
+          <section className="shrink-0 py-1 flex flex-col items-center gap-2">
+            <div className="w-full grid grid-cols-2 gap-4 items-center justify-items-center">
               <div className="w-full flex items-center justify-center">
                 <ManualLagnaChart
                   manualChart={profile.manualChart}
@@ -376,7 +394,7 @@ export function JanmaPatrikaSheet({
                         }
                       : undefined
                   }
-                  className="w-full max-w-[310px] aspect-square"
+                  className="w-full max-w-[244px] aspect-square"
                 />
               </div>
 
@@ -384,7 +402,7 @@ export function JanmaPatrikaSheet({
                 <RashiChakraDiagram
                   lang={lang}
                   useOdiaDigits={useOdiaDigits}
-                  className="w-full max-w-[332px] max-h-[272px] select-none"
+                  className="w-full max-w-[288px] max-h-[228px] select-none"
                 />
               </div>
             </div>
@@ -497,55 +515,55 @@ export function JanmaPatrikaSheet({
             )}
           </section>
 
-          {/* SECTION 3 (BOTTOM): First ଶିଶୁ ରିଷ୍ଟ, then ପ୍ରତିକାର below — strictly auto-sized to text content, NO horizontal lines */}
-          <section className="shrink-0 flex flex-col gap-3.5">
+          {/* SECTION 3 (BOTTOM): First ଶିଶୁ ରିଷ୍ଟ, then ପ୍ରତିକାର below — strictly auto-sized to text content, crisp B&W contrast */}
+          <section className="shrink-0 flex flex-col gap-3">
             {/* Box 1: ଶିଶୁ ରିଷ୍ଟ */}
-            <div className="border border-[#9A3412]/60 bg-white/80 flex flex-col h-auto">
-              <div className="px-4 py-1.5 border-b border-[#B45309]/40 bg-[#F6EFE2]/95 flex items-center justify-between shrink-0">
-                <h2 className="text-[17px] font-bold text-[#7C2D12] font-display-odia">
+            <div className="border-[1.5px] border-[#3F160A]/85 bg-white flex flex-col h-auto">
+              <div className="px-4 py-1.5 border-b border-[#3F160A]/55 bg-[#F1EFEA] flex items-center justify-between gap-3 shrink-0">
+                <h2 className="text-[17.5px] font-bold text-[#29150E] font-display-odia whitespace-nowrap shrink-0 leading-[1.45]">
                   {L.fieldShishuRishta}
                 </h2>
-                <span className="w-1.5 h-1.5 rotate-45 bg-[#9A3412]/80" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#1C1917] shrink-0" />
               </div>
               <div
-                className={`px-4 py-2.5 min-h-[44px] h-auto whitespace-pre-wrap break-words leading-[1.65] ${manualValueCls}`}
+                className={`px-4 py-2.5 min-h-[46px] h-auto whitespace-pre-wrap break-words leading-[1.65] ${manualValueCls}`}
               >
                 {profile.shishuRishta.trim() ? profile.shishuRishta : ''}
               </div>
             </div>
 
             {/* Box 2: ପ୍ରତିକାର */}
-            <div className="border border-[#9A3412]/60 bg-white/80 flex flex-col h-auto">
-              <div className="px-4 py-1.5 border-b border-[#B45309]/40 bg-[#F6EFE2]/95 flex items-center justify-between shrink-0">
-                <h2 className="text-[17px] font-bold text-[#7C2D12] font-display-odia">
+            <div className="border-[1.5px] border-[#3F160A]/85 bg-white flex flex-col h-auto">
+              <div className="px-4 py-1.5 border-b border-[#3F160A]/55 bg-[#F1EFEA] flex items-center justify-between gap-3 shrink-0">
+                <h2 className="text-[17.5px] font-bold text-[#29150E] font-display-odia whitespace-nowrap shrink-0 leading-[1.45]">
                   {L.fieldRemedies}
                 </h2>
-                <span className="w-1.5 h-1.5 rotate-45 bg-[#9A3412]/80" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#1C1917] shrink-0" />
               </div>
               <div
-                className={`px-4 py-2.5 min-h-[44px] h-auto whitespace-pre-wrap break-words leading-[1.65] ${manualValueCls}`}
+                className={`px-4 py-2.5 min-h-[46px] h-auto whitespace-pre-wrap break-words leading-[1.65] ${manualValueCls}`}
               >
                 {profile.remedies.trim() ? profile.remedies : ''}
               </div>
             </div>
           </section>
 
-          {/* Footer — Larger readable print size, distinct font for Ganaka name, NO dotted reference line */}
-          <footer className="mt-auto shrink-0 pt-2 border-t border-[#B45309]/40 flex items-end justify-between text-[12.5px] text-stone-700">
-            <span className="font-display-odia font-semibold text-[#7C2D12]/90">
+          {/* Footer — Crisp high-contrast B&W readable labels, distinct sans font for manual Ganaka name */}
+          <footer className="mt-auto shrink-0 pt-2 border-t-[1.5px] border-[#3F160A]/65 flex items-end justify-between gap-4 text-[13.5px] text-black">
+            <span className="font-display-odia font-bold text-[#29150E] whitespace-nowrap shrink-0">
               {L.footerLeft}
             </span>
-            <div className="text-right leading-snug">
-              <div className="text-[13.5px] mb-1 flex items-baseline justify-end gap-2">
-                <span className="font-bold text-[#7C2D12] font-display-odia">
-                  {L.footerGanaka} :
+            <div className="text-right leading-snug shrink-0">
+              <div className="text-[14.5px] mb-1 flex items-baseline justify-end gap-2">
+                <span className="font-bold text-[#29150E] font-display-odia whitespace-nowrap shrink-0">
+                  {L.footerGanaka}&nbsp;:
                 </span>
                 {profile.ganakaName.trim() ? (
                   <span
                     className={
                       lang === 'en'
-                        ? 'font-sans font-medium italic text-[#0F172A] text-[14.5px]'
-                        : 'font-sans font-medium text-[#0F172A] text-[14.5px]'
+                        ? 'font-sans font-normal italic text-[#000000] text-[15.5px]'
+                        : 'font-sans font-normal text-[#000000] text-[15.5px]'
                     }
                   >
                     {profile.ganakaName.trim()}
@@ -554,9 +572,9 @@ export function JanmaPatrikaSheet({
                   <span aria-hidden="true" className="inline-block min-w-[110px]" />
                 )}
               </div>
-              <div className="tabular-nums font-sans text-[12.5px] text-slate-700">
-                <span className="font-display-odia font-semibold text-[#7C2D12]">
-                  {L.footerRight} :
+              <div className="tabular-nums font-sans text-[13.5px] text-[#000000] whitespace-nowrap">
+                <span className="font-display-odia font-bold text-[#29150E]">
+                  {L.footerRight}&nbsp;:
                 </span>{' '}
                 {d(todayIso)}
               </div>

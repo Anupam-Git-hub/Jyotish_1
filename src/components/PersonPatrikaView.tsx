@@ -484,8 +484,13 @@ export function PersonPatrikaView({
       height: captureHeight,
       quality: 0.96,
       pixelRatio: 2,
-      backgroundColor: '#FBF9F5',
+      backgroundColor: '#FFFFFF',
       cacheBust: true,
+      style: {
+        margin: '0',
+        transform: 'none',
+        width: `${PATRIKA_BASE_WIDTH}px`,
+      },
       filter: (el: HTMLElement) =>
         !(el instanceof HTMLElement && el.classList.contains('no-print')),
     };

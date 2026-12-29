@@ -523,7 +523,7 @@ function buildPlacidusCusps(tropCusps: ArrayLike<number>, ayanDeg: number): Bhav
  */
 export async function computeVargasAndConditions(
   chart: ChartResponse,
-  nodeMode: NodeDisplayMode = 'true'
+  nodeMode: NodeDisplayMode = 'mean'
 ): Promise<VargasAndConditionsReport> {
   const swe = await getSwissEph();
   const jdUT = chart.julianDayUT;

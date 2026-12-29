@@ -83,7 +83,28 @@ function getDefaultNowIst(): { date: string; time: string } {
 export default function App() {
   const initialNow = useRef(getDefaultNowIst()).current;
 
+  const DEFAULTS_VERSION = '2';
+  const ensureDefaultsMigrated = (() => {
+    let checked = false;
+    return () => {
+      if (checked || typeof window === 'undefined' || !window.localStorage) return;
+      checked = true;
+      try {
+        if (window.localStorage.getItem('jyotish_defaults_v') !== DEFAULTS_VERSION) {
+          window.localStorage.setItem('jyotish_lang', JSON.stringify('or'));
+          window.localStorage.setItem('jyotish_odia_digits', JSON.stringify(true));
+          window.localStorage.setItem('jyotish_node_mode', JSON.stringify('mean'));
+          window.localStorage.setItem('jyotish_ephemeris_window', JSON.stringify('swiss'));
+          window.localStorage.setItem('jyotish_defaults_v', DEFAULTS_VERSION);
+        }
+      } catch {
+        // Ignore storage quota errors
+      }
+    };
+  })();
+
   const readSavedSetting = <T,>(key: string, fallback: T): T => {
+    ensureDefaultsMigrated();
     if (typeof window === 'undefined' || !window.localStorage) return fallback;
     try {
       const raw = window.localStorage.getItem(key);
@@ -99,11 +120,11 @@ export default function App() {
     return saved === 'en' ? 'en' : 'or';
   });
   const [useOdiaDigits, setUseOdiaDigits] = useState<boolean>(() =>
-    readSavedSetting<boolean>('jyotish_odia_digits', false)
+    readSavedSetting<boolean>('jyotish_odia_digits', true)
   );
   const [nodeMode, setNodeMode] = useState<NodeDisplayMode>(() => {
-    const saved = readSavedSetting<string>('jyotish_node_mode', 'both');
-    return saved === 'mean' || saved === 'true' ? saved : 'both';
+    const saved = readSavedSetting<string>('jyotish_node_mode', 'mean');
+    return saved === 'both' || saved === 'true' ? saved : 'mean';
   });
   const [showHouseNumbers, setShowHouseNumbers] = useState<boolean>(() =>
     readSavedSetting<boolean>('jyotish_house_numbers', true)
@@ -120,17 +141,6 @@ export default function App() {
   const [patrikaGenerateTrigger, setPatrikaGenerateTrigger] = useState<number>(0);
   const [dashaCalculateTrigger, setDashaCalculateTrigger] = useState<number>(0);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('jyotish_lang', JSON.stringify(lang));
-      window.localStorage.setItem('jyotish_odia_digits', JSON.stringify(useOdiaDigits));
-      window.localStorage.setItem('jyotish_node_mode', JSON.stringify(nodeMode));
-      window.localStorage.setItem('jyotish_house_numbers', JSON.stringify(showHouseNumbers));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [lang, useOdiaDigits, nodeMode, showHouseNumbers]);
-
   const [form, setForm] = useState<FormState>({
     date: initialNow.date,
     time: initialNow.time,
@@ -143,7 +153,23 @@ export default function App() {
     forceOffline: false,
   });
 
-  const [activeWindow, setActiveWindow] = useState<ActiveWindow>('swiss');
+  const [activeWindow, setActiveWindow] = useState<ActiveWindow>(() => {
+    const saved = readSavedSetting<string>('jyotish_ephemeris_window', 'swiss');
+    return saved === 'jpl' || saved === 'compare' ? saved : 'swiss';
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('jyotish_lang', JSON.stringify(lang));
+      window.localStorage.setItem('jyotish_odia_digits', JSON.stringify(useOdiaDigits));
+      window.localStorage.setItem('jyotish_node_mode', JSON.stringify(nodeMode));
+      window.localStorage.setItem('jyotish_house_numbers', JSON.stringify(showHouseNumbers));
+      window.localStorage.setItem('jyotish_ephemeris_window', JSON.stringify(activeWindow));
+      window.localStorage.setItem('jyotish_defaults_v', DEFAULTS_VERSION);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lang, useOdiaDigits, nodeMode, showHouseNumbers, activeWindow]);
   const [jplChart, setJplChart] = useState<ChartResponse | null>(null);
   const [jplUnavailable, setJplUnavailable] = useState<boolean>(false);
   const [swissChart, setSwissChart] = useState<ChartResponse | null>(null);
@@ -514,8 +540,8 @@ export default function App() {
         onChangeWindow={handleWindowSwitch}
         onResetDefaults={() => {
           setLang('or');
-          setUseOdiaDigits(false);
-          setNodeMode('both');
+          setUseOdiaDigits(true);
+          setNodeMode('mean');
           setShowHouseNumbers(true);
           handleWindowSwitch('swiss');
         }}

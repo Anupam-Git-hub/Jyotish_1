@@ -143,6 +143,7 @@ input[type="range"].calibration-slider::-moz-range-thumb {
   }
 
   .patrika-sheet-frame {
+    background: #ffffff !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     width: 202mm !important;

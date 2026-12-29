@@ -129,7 +129,7 @@ export function SettingsModal({
                 {t.digitToggleLabel}
               </p>
               <p className="text-xs text-slate-500">
-                {or ? 'ଇଂରାଜୀ କିମ୍ବା ଓଡ଼ିଆ ଅଙ୍କ' : 'Arabic or Odia numerals'}
+                {or ? 'ଡିଫଲ୍ଟ: ଓଡ଼ିଆ ଅଙ୍କ (୧୨୩)' : 'Default: Odia numerals (୧୨୩)'}
               </p>
             </div>
             <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md shrink-0">
@@ -206,8 +206,8 @@ export function SettingsModal({
               </p>
               <p className="text-xs text-slate-500">
                 {or
-                  ? 'ଲଗ୍ନ ଚକ୍ର ପାଇଁ (ଜନ୍ମ ପତ୍ରିକାରେ କେବଳ ମଧ୍ୟମ ରାହୁ/କେତୁ)'
-                  : 'For main Lagna chart (Janma Patrika always uses Medium Rahu/Ketu)'}
+                  ? 'ଡିଫଲ୍ଟ: ମଧ୍ୟମ (ଜନ୍ମ ପତ୍ରିକାରେ ସର୍ବଦା ମଧ୍ୟମ ରାହୁ/କେତୁ)'
+                  : 'Default: Mean / Medium (Janma Patrika always uses Medium Rahu/Ketu)'}
               </p>
             </div>
             <div className="inline-flex w-full p-0.5 bg-slate-200/80 rounded-md">
@@ -239,7 +239,7 @@ export function SettingsModal({
                 {t.windowLabel}
               </p>
               <p className="text-xs text-slate-500">
-                {or ? 'ଗ୍ରହ ଗଣନା ଇଞ୍ଜିନ ଚୟନ' : 'Select ephemeris engine for Lagna Chart'}
+                {or ? 'ଡିଫଲ୍ଟ: ସ୍ୱିସ୍ ଏଫେମେରିସ୍' : 'Default: Swiss Ephemeris'}
               </p>
             </div>
             <div className="inline-flex w-full p-0.5 bg-slate-200/80 rounded-md">

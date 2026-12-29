@@ -7,7 +7,7 @@ interface RashiChakraDiagramProps {
   className?: string;
 }
 
-const STROKE_COLOR = '#9A1B1B';
+const STROKE_COLOR = '#3F160A';
 
 /**
  * Pure vector SVG recreation of the traditional 3-flag Odia 12-Rashi Chakra mandala.
@@ -98,7 +98,7 @@ export function RashiChakraDiagram({
       {/* Lattice Lines */}
       <g
         stroke={STROKE_COLOR}
-        strokeWidth="2.8"
+        strokeWidth="3.2"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -138,7 +138,7 @@ export function RashiChakraDiagram({
             x2={fx}
             y2={flagTopY}
             stroke={STROKE_COLOR}
-            strokeWidth="2.8"
+            strokeWidth="3.2"
             strokeLinecap="round"
           />
           <polygon
@@ -157,8 +157,8 @@ export function RashiChakraDiagram({
 
       {/* 12 Rashi Labels */}
       <g
-        fill={STROKE_COLOR}
-        fontSize={lang === 'or' ? 22 : 18.5}
+        fill="#1C1917"
+        fontSize={lang === 'or' ? 24 : 20}
         fontWeight="700"
       >
         {/* Top Row (left to right) */}
