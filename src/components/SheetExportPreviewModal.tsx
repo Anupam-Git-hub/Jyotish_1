@@ -4,6 +4,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Printer,
+  Share2,
   X,
 } from 'lucide-react';
 import type { Language } from '../shared/i18n.ts';
@@ -16,10 +17,11 @@ interface SheetExportPreviewModalProps {
   onChangeColorMode: (mode: 'color' | 'bw') => void;
   previewDataUrl: string | null;
   loading: boolean;
-  exporting: 'idle' | 'jpg' | 'pdf';
+  exporting: 'idle' | 'jpg' | 'pdf' | 'share';
   onClose: () => void;
   onDownloadJpg: () => void;
   onDownloadPdf: () => void;
+  onShare?: () => void;
   onPrint: () => void;
 }
 
@@ -35,6 +37,7 @@ export function SheetExportPreviewModal({
   onClose,
   onDownloadJpg,
   onDownloadPdf,
+  onShare,
   onPrint,
 }: SheetExportPreviewModalProps) {
   const or = lang === 'or';
@@ -132,17 +135,33 @@ export function SheetExportPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
+            className="min-h-[34px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer"
           >
             {or ? 'ବନ୍ଦ କରନ୍ତୁ' : 'Close'}
           </button>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {onShare && (
+              <button
+                type="button"
+                disabled={loading || exporting !== 'idle'}
+                onClick={onShare}
+                className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-[#991B1B] bg-[#FEF3C7] border border-[#EA580C]/50 hover:bg-[#FDE68A] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {exporting === 'share' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Share2 className="w-3.5 h-3.5" />
+                )}
+                <span>{or ? 'ସେୟାର୍' : 'Share'}</span>
+              </button>
+            )}
+
             <button
               type="button"
               disabled={loading || exporting !== 'idle'}
               onClick={onDownloadJpg}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[34px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               {exporting === 'jpg' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -156,7 +175,7 @@ export function SheetExportPreviewModal({
               type="button"
               disabled={loading || exporting !== 'idle'}
               onClick={onDownloadPdf}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-[#9A3412] hover:bg-[#7C2D12] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               {exporting === 'pdf' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -170,7 +189,7 @@ export function SheetExportPreviewModal({
               type="button"
               disabled={loading || exporting !== 'idle'}
               onClick={onPrint}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[34px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{or ? 'ପ୍ରିଣ୍ଟ' : 'Print'}</span>

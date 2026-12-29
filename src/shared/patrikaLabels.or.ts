@@ -109,6 +109,10 @@ export const PATRIKA_LABELS_OR = {
   exportJpgBtn: 'JPG ଡାଉନଲୋଡ୍',
   exportPdfBtn: 'A4 PDF ଡାଉନଲୋଡ୍',
   printA4Btn: 'A4 ପ୍ରିଣ୍ଟ',
+  shareBtn: 'ସେୟାର୍',
+  sharingMsg: 'ସେୟାର୍ ହେଉଛି...',
+  shareDoneMsg: 'ସଫଳତାର ସହ ସେୟାର୍ ହେଲା।',
+  shareFallbackDownloadMsg: 'ଏହି ବ୍ରାଉଜର୍‌ରେ ସିଧା ସେୟାର୍ ଉପଲବ୍ଧ ନଥିବାରୁ JPG ଡାଉନଲୋଡ୍ ହେଲା।',
   previewBtn: 'ପ୍ରିଭ୍ୟୁ',
   previewTitle: 'ଜନ୍ମ ପତ୍ରିକା ପ୍ରିଭ୍ୟୁ (ଡାଉନଲୋଡ୍ ପୂର୍ବରୁ)',
   colorOption: 'ରଙ୍ଗୀନ',
@@ -118,6 +122,7 @@ export const PATRIKA_LABELS_OR = {
   exportDoneJpg: 'ଓଡ଼ିଆ JPG ଡାଉନଲୋଡ୍ ହେଲା।',
   exportDonePdf: 'ଓଡ଼ିଆ A4 PDF ଡାଉନଲୋଡ୍ ହେଲା।',
   exportError: 'ଏକ୍ସପୋର୍ଟ ହେଲା ନାହିଁ। ଦୟାକରି A4 ପ୍ରିଣ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ।',
+  overflowWarning: 'ଲେଖା ଟିକିଏ ଅଧିକ ଲମ୍ବା ହୋଇଥିବାରୁ A4 ପୃଷ୍ଠା ସୀମା ଟପିପାରେ — PDF ଡାଉନଲୋଡ୍ କଲେ ଏହା ସ୍ୱୟଂଚାଳିତ ଭାବେ ୧ ପୃଷ୍ଠାରେ ଫିଟ୍ ହେବ।',
 
   footerLeft: 'ପାରମ୍ପରିକ ଓଡ଼ିଆ ଜନ୍ମ ପତ୍ରିକା',
   footerGanaka: 'ଗଣକ',

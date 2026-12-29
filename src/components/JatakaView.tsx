@@ -2,13 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import {
+  AlertTriangle,
   Eye,
   FileDown,
+  FolderOpen,
   Image as ImageIcon,
   Loader2,
+  Plus,
   Printer,
   RefreshCw,
   RotateCcw,
+  Save,
+  Share2,
+  Smartphone,
+  Trash2,
   X,
 } from 'lucide-react';
 import { localizeDigits, type AyanamsaId } from '../shared/astronomy.ts';
@@ -21,7 +28,12 @@ import {
   type ManualPlanetId,
 } from '../shared/profiles.ts';
 import { computeSwissChart } from '../shared/swissEngine.ts';
-import { downloadDataUrl, downloadPdfBlob } from '../shared/downloadHelper.ts';
+import {
+  dataUrlToBlob,
+  downloadDataUrl,
+  downloadPdfBlob,
+  shareFileOrDownload,
+} from '../shared/downloadHelper.ts';
 import { ManualLagnaChart } from './ManualLagnaChart.tsx';
 import { JatakaRashiChakra } from './JatakaRashiChakra.tsx';
 import { SheetExportPreviewModal } from './SheetExportPreviewModal.tsx';
@@ -32,6 +44,7 @@ import {
 } from './ScaledPatrikaPreview.tsx';
 
 const JATAKA_STORAGE_KEY = 'jyotish_jataka_sheet_v1';
+const JATAKA_PROFILES_STORAGE_KEY = 'jyotish_jataka_profiles_v1';
 const JATAKA_EXPORT_WIDTH = PATRIKA_BASE_WIDTH;
 
 type JatahaDayNumber = '1' | '2' | '3' | '4' | '5' | '6' | '7';
@@ -64,6 +77,7 @@ interface JatakaState {
   fields: Record<string, string>;
   jatahaDay: JatahaDayNumber;
   ahnaMode: AhnaMode;
+  ahnaX: string;
   chartMode: 'manual' | 'auto';
   manualChart: ManualLagnaChartState;
   autoInput: JatakaAutoInput;
@@ -129,6 +143,19 @@ const FOOTER_FIELDS: ReadonlyArray<FieldDef> = [
   { name: 'bhagyanka', or: 'ଭାଗ୍ୟାଙ୍କ', en: 'Bhagyanka' },
 ];
 
+const GRAHA_LIST_FIELDS: ReadonlyArray<FieldDef> = [
+  { name: 'gl_lagna', or: 'ଲଗ୍ନ', en: 'Lag' },
+  { name: 'gl_sun', or: 'ର', en: 'Sun' },
+  { name: 'gl_moon', or: 'ଚ', en: 'Moo' },
+  { name: 'gl_mars', or: 'ମ', en: 'Mar' },
+  { name: 'gl_mercury', or: 'ବୁ', en: 'Mer' },
+  { name: 'gl_jupiter', or: 'ବୃ', en: 'Jup' },
+  { name: 'gl_venus', or: 'ଶୁ', en: 'Ven' },
+  { name: 'gl_saturn', or: 'ଶ', en: 'Sat' },
+  { name: 'gl_rahu', or: 'ରା', en: 'Rah' },
+  { name: 'gl_ketu', or: 'କେ', en: 'Ket' },
+];
+
 function getDefaultNowIst(): { date: string; time: string } {
   const ist = new Date(Date.now() + 5.5 * 3600 * 1000);
   return {
@@ -143,6 +170,7 @@ function createDefaultState(): JatakaState {
     fields: {},
     jatahaDay: '1',
     ahnaMode: 'purvaha',
+    ahnaX: '',
     chartMode: 'manual',
     manualChart: {
       ...createEmptyManualChart(),
@@ -159,6 +187,98 @@ function createDefaultState(): JatakaState {
   };
 }
 
+function sanitizeJatakaState(parsed: Partial<JatakaState> | null | undefined): JatakaState {
+  const fallback = createDefaultState();
+  if (!parsed || typeof parsed !== 'object') return fallback;
+
+  const cleanFields: Record<string, string> = {};
+  if (parsed.fields && typeof parsed.fields === 'object') {
+    for (const [k, v] of Object.entries(parsed.fields)) {
+      if (typeof v === 'string') cleanFields[k] = v;
+    }
+  }
+
+  const mc = parsed.manualChart;
+  const lagna =
+    mc &&
+    typeof mc.lagnaRashiIndex === 'number' &&
+    Number.isInteger(mc.lagnaRashiIndex) &&
+    mc.lagnaRashiIndex >= 0 &&
+    mc.lagnaRashiIndex <= 11
+      ? mc.lagnaRashiIndex
+      : mc?.lagnaRashiIndex === null
+        ? null
+        : 0;
+
+  const validPlanets = new Set<string>(MANUAL_PLANET_ORDER);
+  const planetsByRashi: Record<number, ManualPlanetId[]> = {};
+  if (mc?.planetsByRashi && typeof mc.planetsByRashi === 'object') {
+    for (let i = 0; i < 12; i++) {
+      const list = mc.planetsByRashi[i];
+      if (Array.isArray(list)) {
+        const clean = list.filter(
+          (id): id is ManualPlanetId =>
+            typeof id === 'string' && validPlanets.has(id)
+        );
+        if (clean.length > 0) planetsByRashi[i] = Array.from(new Set(clean));
+      }
+    }
+  }
+
+  const customTextByRashi: Record<number, string> = {};
+  if (mc?.customTextByRashi && typeof mc.customTextByRashi === 'object') {
+    for (let i = 0; i < 12; i++) {
+      const text = mc.customTextByRashi[i];
+      if (typeof text === 'string' && text.length > 0) {
+        customTextByRashi[i] = text;
+      }
+    }
+  }
+
+  const validDay = new Set<string>(['1', '2', '3', '4', '5', '6', '7']);
+  const jatahaDay: JatahaDayNumber =
+    typeof parsed.jatahaDay === 'string' && validDay.has(parsed.jatahaDay)
+      ? (parsed.jatahaDay as JatahaDayNumber)
+      : '1';
+  const ahnaMode: AhnaMode =
+    parsed.ahnaMode === 'paraha' ? 'paraha' : 'purvaha';
+  const ahnaX = typeof parsed.ahnaX === 'string' ? parsed.ahnaX : '';
+
+  const ai = parsed.autoInput;
+  return {
+    fields: cleanFields,
+    jatahaDay,
+    ahnaMode,
+    ahnaX,
+    chartMode: parsed.chartMode === 'auto' ? 'auto' : 'manual',
+    manualChart: {
+      lagnaRashiIndex: lagna,
+      centerText: typeof mc?.centerText === 'string' ? mc.centerText : '',
+      planetsByRashi,
+      customTextByRashi,
+    },
+    autoInput: {
+      date:
+        typeof ai?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ai.date)
+          ? ai.date
+          : fallback.autoInput.date,
+      time: typeof ai?.time === 'string' ? ai.time : fallback.autoInput.time,
+      tzOffsetHours:
+        typeof ai?.tzOffsetHours === 'string'
+          ? ai.tzOffsetHours
+          : fallback.autoInput.tzOffsetHours,
+      lat: typeof ai?.lat === 'string' ? ai.lat : fallback.autoInput.lat,
+      lon: typeof ai?.lon === 'string' ? ai.lon : fallback.autoInput.lon,
+      ayanamsa:
+        ai?.ayanamsa === 'raman' ||
+        ai?.ayanamsa === 'kp' ||
+        ai?.ayanamsa === 'biraja_custom'
+          ? ai.ayanamsa
+          : 'lahiri',
+    },
+  };
+}
+
 function loadJatakaState(): JatakaState {
   const fallback = createDefaultState();
   if (typeof window === 'undefined' || !window.localStorage) return fallback;
@@ -166,95 +286,68 @@ function loadJatakaState(): JatakaState {
     const raw = window.localStorage.getItem(JATAKA_STORAGE_KEY);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as Partial<JatakaState>;
-    if (!parsed || typeof parsed !== 'object') return fallback;
-
-    const cleanFields: Record<string, string> = {};
-    if (parsed.fields && typeof parsed.fields === 'object') {
-      for (const [k, v] of Object.entries(parsed.fields)) {
-        if (typeof v === 'string') cleanFields[k] = v;
-      }
-    }
-
-    const mc = parsed.manualChart;
-    const lagna =
-      mc &&
-      typeof mc.lagnaRashiIndex === 'number' &&
-      Number.isInteger(mc.lagnaRashiIndex) &&
-      mc.lagnaRashiIndex >= 0 &&
-      mc.lagnaRashiIndex <= 11
-        ? mc.lagnaRashiIndex
-        : mc?.lagnaRashiIndex === null
-          ? null
-          : 0;
-
-    const validPlanets = new Set<string>(MANUAL_PLANET_ORDER);
-    const planetsByRashi: Record<number, ManualPlanetId[]> = {};
-    if (mc?.planetsByRashi && typeof mc.planetsByRashi === 'object') {
-      for (let i = 0; i < 12; i++) {
-        const list = mc.planetsByRashi[i];
-        if (Array.isArray(list)) {
-          const clean = list.filter(
-            (id): id is ManualPlanetId =>
-              typeof id === 'string' && validPlanets.has(id)
-          );
-          if (clean.length > 0) planetsByRashi[i] = Array.from(new Set(clean));
-        }
-      }
-    }
-
-    const customTextByRashi: Record<number, string> = {};
-    if (mc?.customTextByRashi && typeof mc.customTextByRashi === 'object') {
-      for (let i = 0; i < 12; i++) {
-        const text = mc.customTextByRashi[i];
-        if (typeof text === 'string' && text.length > 0) {
-          customTextByRashi[i] = text;
-        }
-      }
-    }
-
-    const validDay = new Set<string>(['1', '2', '3', '4', '5', '6', '7']);
-    const jatahaDay: JatahaDayNumber =
-      typeof parsed.jatahaDay === 'string' && validDay.has(parsed.jatahaDay)
-        ? (parsed.jatahaDay as JatahaDayNumber)
-        : '1';
-    const ahnaMode: AhnaMode =
-      parsed.ahnaMode === 'paraha' ? 'paraha' : 'purvaha';
-
-    const ai = parsed.autoInput;
-    return {
-      fields: cleanFields,
-      jatahaDay,
-      ahnaMode,
-      chartMode: parsed.chartMode === 'auto' ? 'auto' : 'manual',
-      manualChart: {
-        lagnaRashiIndex: lagna,
-        centerText: typeof mc?.centerText === 'string' ? mc.centerText : '',
-        planetsByRashi,
-        customTextByRashi,
-      },
-      autoInput: {
-        date:
-          typeof ai?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ai.date)
-            ? ai.date
-            : fallback.autoInput.date,
-        time: typeof ai?.time === 'string' ? ai.time : fallback.autoInput.time,
-        tzOffsetHours:
-          typeof ai?.tzOffsetHours === 'string'
-            ? ai.tzOffsetHours
-            : fallback.autoInput.tzOffsetHours,
-        lat: typeof ai?.lat === 'string' ? ai.lat : fallback.autoInput.lat,
-        lon: typeof ai?.lon === 'string' ? ai.lon : fallback.autoInput.lon,
-        ayanamsa:
-          ai?.ayanamsa === 'raman' ||
-          ai?.ayanamsa === 'kp' ||
-          ai?.ayanamsa === 'biraja_custom'
-            ? ai.ayanamsa
-            : 'lahiri',
-      },
-    };
+    return sanitizeJatakaState(parsed);
   } catch {
     return fallback;
   }
+}
+
+interface SavedJatakaProfile {
+  id: string;
+  title: string;
+  dateLabel: string;
+  updatedAt: string;
+  state: JatakaState;
+}
+
+function loadSavedJatakaProfiles(): SavedJatakaProfile[] {
+  if (typeof window === 'undefined' || !window.localStorage) return [];
+  try {
+    const raw = window.localStorage.getItem(JATAKA_PROFILES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is SavedJatakaProfile =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as SavedJatakaProfile).id === 'string' &&
+          typeof (item as SavedJatakaProfile).state === 'object'
+      )
+      .map((item) => ({
+        id: item.id,
+        title: typeof item.title === 'string' ? item.title : '',
+        dateLabel: typeof item.dateLabel === 'string' ? item.dateLabel : '',
+        updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : '',
+        state: sanitizeJatakaState(item.state),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedJatakaProfiles(list: SavedJatakaProfile[]): boolean {
+  if (typeof window === 'undefined' || !window.localStorage) return false;
+  try {
+    window.localStorage.setItem(
+      JATAKA_PROFILES_STORAGE_KEY,
+      JSON.stringify(list)
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function findPlanetRashiInManual(
+  planetsByRashi: Record<number, ManualPlanetId[]>,
+  planetId: ManualPlanetId
+): number | null {
+  for (let i = 0; i < 12; i++) {
+    if ((planetsByRashi[i] ?? []).includes(planetId)) return i;
+  }
+  return null;
 }
 
 function JatakaCornerOrnament({ className }: { className: string }) {
@@ -590,6 +683,53 @@ function JatakaShivaParvatiEmblem() {
   );
 }
 
+/**
+ * Prominent vector SVG auspicious Swastik emblem matching Ganesha & Shiva-Parvati artwork.
+ */
+function JatakaSwastikEmblem() {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      role="img"
+      aria-label="Swastik"
+      className="w-[48px] h-[48px] select-none shrink-0"
+    >
+      <circle
+        className="jataka-svg-accent-stroke"
+        cx="50"
+        cy="50"
+        r="44"
+        fill="none"
+        stroke="#EA580C"
+        strokeWidth="1.6"
+        strokeDasharray="2.5 3.5"
+        opacity="0.85"
+      />
+      <g
+        className="jataka-svg-primary-stroke"
+        fill="none"
+        stroke="#B91C1C"
+        strokeWidth="8.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M50 50 V19 H81" />
+        <path d="M50 50 H81 V81" />
+        <path d="M50 50 V81 H19" />
+        <path d="M50 50 H19 V19" />
+        <path d="M81 19 L87 25" strokeWidth="5.5" />
+        <path d="M81 81 L75 87" strokeWidth="5.5" />
+        <path d="M19 81 L13 75" strokeWidth="5.5" />
+        <path d="M19 19 L25 13" strokeWidth="5.5" />
+      </g>
+      <circle className="jataka-svg-accent-fill" cx="34.5" cy="34.5" r="5" fill="#EA580C" />
+      <circle className="jataka-svg-accent-fill" cx="65.5" cy="34.5" r="5" fill="#EA580C" />
+      <circle className="jataka-svg-accent-fill" cx="65.5" cy="65.5" r="5" fill="#EA580C" />
+      <circle className="jataka-svg-accent-fill" cx="34.5" cy="65.5" r="5" fill="#EA580C" />
+    </svg>
+  );
+}
+
 interface JatakaViewProps {
   lang: Language;
   useOdiaDigits: boolean;
@@ -606,10 +746,19 @@ export function JatakaView({
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
   const [state, setState] = useState<JatakaState>(() => loadJatakaState());
+  const [savedProfiles, setSavedProfiles] = useState<SavedJatakaProfile[]>(() =>
+    loadSavedJatakaProfiles()
+  );
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const [savedPanelOpen, setSavedPanelOpen] = useState<boolean>(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState<boolean>(false);
+  const [editSurfaceMode, setEditSurfaceMode] = useState<'sheet' | 'form'>('sheet');
+  const [sheetCompact, setSheetCompact] = useState<boolean>(false);
+  const [sheetOverflow, setSheetOverflow] = useState<boolean>(false);
   const [activeBoxIndex, setActiveBoxIndex] = useState<number | null>(null);
   const [editingCenter, setEditingCenter] = useState<boolean>(false);
   const [computingChart, setComputingChart] = useState<boolean>(false);
-  const [exportState, setExportState] = useState<'idle' | 'pdf' | 'jpg'>('idle');
+  const [exportState, setExportState] = useState<'idle' | 'pdf' | 'jpg' | 'share'>('idle');
   const [colorMode, setColorMode] = useState<'color' | 'bw'>('color');
   const [exportCapture, setExportCapture] = useState<boolean>(false);
   const [previewOpen, setPreviewOpen] = useState<boolean>(false);
@@ -627,6 +776,35 @@ export function JatakaView({
       // Ignore storage quota errors
     }
   }, [state]);
+
+  // Single-A4 Print Overflow Guard: automatically tightens sheet spacing on tall inputs & warns if it still exceeds 1 A4 sheet
+  useEffect(() => {
+    const node = sheetRef.current;
+    if (!node) return;
+    const measure = () => {
+      const h = Math.ceil(node.scrollHeight);
+      if (h > 1134) {
+        setSheetCompact(true);
+        setSheetOverflow(true);
+      } else if (h > 1126) {
+        setSheetCompact(true);
+        setSheetOverflow(false);
+      } else {
+        setSheetOverflow(false);
+        if (h < 1075) {
+          setSheetCompact(false);
+        }
+      }
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(node);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [state, lang]);
 
   const setField = (name: string, value: string) => {
     setState((prev) => ({
@@ -722,6 +900,115 @@ export function JatakaView({
       text: or
         ? 'ଲଗ୍ନ ଚକ୍ରର ସମସ୍ତ ମାନ ଖାଲି କରାଗଲା।'
         : 'All values inside the Lagna chart have been cleared.',
+    });
+  };
+
+  const handleAssignPlanetToRashi = (
+    planetId: ManualPlanetId,
+    rashiIndex: number | null
+  ) => {
+    setState((prev) => {
+      const nextPlanets: Record<number, ManualPlanetId[]> = {
+        ...prev.manualChart.planetsByRashi,
+      };
+      const nextCustom = { ...prev.manualChart.customTextByRashi };
+      for (let i = 0; i < 12; i++) {
+        if (nextPlanets[i]?.includes(planetId)) {
+          const rem = nextPlanets[i].filter((p) => p !== planetId);
+          if (rem.length > 0) nextPlanets[i] = rem;
+          else delete nextPlanets[i];
+        }
+      }
+      if (rashiIndex !== null) {
+        delete nextCustom[rashiIndex];
+        const existing = nextPlanets[rashiIndex] ?? [];
+        nextPlanets[rashiIndex] = Array.from(new Set([...existing, planetId]));
+      }
+      return {
+        ...prev,
+        manualChart: {
+          ...prev.manualChart,
+          planetsByRashi: nextPlanets,
+          customTextByRashi: nextCustom,
+        },
+      };
+    });
+  };
+
+  const handleSaveJatakaProfile = () => {
+    const id =
+      activeProfileId ||
+      `jataka_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const title =
+      getField('jataka_nama').trim() ||
+      getField('pita_nama').trim() ||
+      getField('tarikha').trim() ||
+      (or ? 'ନାମହୀନ ଜାତକ' : 'Untitled Jataka');
+    const dateLabel = getField('tarikha').trim() || state.autoInput.date;
+    const entry: SavedJatakaProfile = {
+      id,
+      title,
+      dateLabel,
+      updatedAt: new Date().toISOString(),
+      state,
+    };
+    const nextList = [entry, ...savedProfiles.filter((item) => item.id !== id)];
+    if (persistSavedJatakaProfiles(nextList)) {
+      setSavedProfiles(nextList);
+      setActiveProfileId(id);
+      setStatusMsg({
+        kind: 'ok',
+        text: or
+          ? 'ଜାତକ ବ୍ରାଉଜର୍‌ରେ ସଂରକ୍ଷିତ ହେଲା।'
+          : 'Jataka saved locally in your browser.',
+      });
+    } else {
+      setStatusMsg({
+        kind: 'err',
+        text: or ? 'ସଂରକ୍ଷଣ ସମ୍ଭବ ହେଲା ନାହିଁ।' : 'Could not save Jataka.',
+      });
+    }
+  };
+
+  const handleLoadJatakaProfile = (item: SavedJatakaProfile) => {
+    setState(sanitizeJatakaState(item.state));
+    setActiveProfileId(item.id);
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
+    setSavedPanelOpen(false);
+    setSheetCompact(false);
+    setStatusMsg({
+      kind: 'ok',
+      text: or
+        ? `"${item.title}" ଜାତକ ଲୋଡ୍ ହେଲା।`
+        : `Loaded "${item.title}".`,
+    });
+  };
+
+  const handleDeleteJatakaProfile = (id: string) => {
+    const nextList = savedProfiles.filter((item) => item.id !== id);
+    persistSavedJatakaProfiles(nextList);
+    setSavedProfiles(nextList);
+    if (activeProfileId === id) setActiveProfileId(null);
+    setStatusMsg({
+      kind: 'ok',
+      text: or ? 'ସଂରକ୍ଷିତ ଜାତକ ହଟାଗଲା।' : 'Saved Jataka deleted.',
+    });
+  };
+
+  const handleResetAllJataka = () => {
+    setState(createDefaultState());
+    setActiveProfileId(null);
+    setActiveBoxIndex(null);
+    setEditingCenter(false);
+    setConfirmResetOpen(false);
+    setSheetCompact(false);
+    setSheetOverflow(false);
+    setStatusMsg({
+      kind: 'ok',
+      text: or
+        ? 'ସମସ୍ତ ତଥ୍ୟ ସଫା କରି ନୂଆ ଜାତକ ଆରମ୍ଭ କରାଗଲା।'
+        : 'All fields cleared — started a new Jataka.',
     });
   };
 
@@ -952,6 +1239,44 @@ export function JatakaView({
     }
   };
 
+  const handleShareSheet = async () => {
+    setExportState('share');
+    setStatusMsg(null);
+    try {
+      const dataUrl = await captureSheetJpeg(colorMode);
+      const blob = await dataUrlToBlob(dataUrl);
+      const title =
+        getField('jataka_nama').trim() || (or ? 'ଜାତକ' : 'Jataka');
+      const result = await shareFileOrDownload(
+        blob,
+        `${makeFileSlug()}-${colorMode}.jpg`,
+        title
+      );
+      if (result === 'shared') {
+        setStatusMsg({
+          kind: 'ok',
+          text: or ? 'ସଫଳତାର ସହ ସେୟାର୍ ହେଲା।' : 'Shared successfully.',
+        });
+      } else if (result === 'downloaded') {
+        setStatusMsg({
+          kind: 'ok',
+          text: or
+            ? 'ଏହି ବ୍ରାଉଜର୍‌ରେ ସିଧା ସେୟାର୍ ଉପଲବ୍ଧ ନଥିବାରୁ JPG ଡାଉନଲୋଡ୍ ହେଲା।'
+            : 'Direct system share unavailable — JPG downloaded instead.',
+        });
+      }
+    } catch {
+      setStatusMsg({
+        kind: 'err',
+        text: or
+          ? 'ସେୟାର୍ ହୋଇପାରିଲା ନାହିଁ।'
+          : 'Unable to share Jataka.',
+      });
+    } finally {
+      setExportState('idle');
+    }
+  };
+
   const handleDownloadPdf = async () => {
     setExportState('pdf');
     setStatusMsg(null);
@@ -1045,51 +1370,123 @@ export function JatakaView({
 
   return (
     <div className="space-y-4">
-      {/* Compact Android-friendly Toolbar — Orange/Red/Yellow Palette — Manual/Auto + Clear Chart + Color/B&W + Preview + JPG / PDF / Print */}
-      <div className="no-print max-w-[794px] mx-auto flex flex-wrap items-center justify-between gap-2.5 bg-[#FFFBEB] border border-[#EA580C]/45 px-3 sm:px-4 py-2.5 rounded-lg shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-[#991B1B] font-display-odia whitespace-nowrap">
-            {or ? 'ଜାତକ' : 'Jataka'}
-          </span>
-          <div
-            className="inline-flex p-0.5 bg-[#FEF3C7] border border-[#EA580C]/35 rounded-md"
-            role="group"
-            aria-label={or ? 'ଲଗ୍ନ ଚକ୍ର ମୋଡ୍' : 'Lagna Chart Mode'}
-          >
+      {/* Compact Android-friendly Toolbar — Easy Form/Sheet + Save/Saved/New + Manual/Auto + Clear Chart + Color/B&W + Preview/Share/JPG/PDF/Print */}
+      <div className="no-print max-w-[794px] mx-auto flex flex-col gap-2 bg-[#FFFBEB] border border-[#EA580C]/45 px-3 sm:px-4 py-2.5 rounded-lg shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="text-sm font-bold text-[#991B1B] font-display-odia whitespace-nowrap mr-0.5">
+              {or ? 'ଜାତକ' : 'Jataka'}
+            </span>
+
+            {/* Sheet vs Mobile-friendly Easy Form Toggle */}
+            <div
+              className="inline-flex p-0.5 bg-[#FEF3C7] border border-[#EA580C]/35 rounded-md"
+              role="group"
+              aria-label={or ? 'ସମ୍ପାଦନା ପଦ୍ଧତି' : 'Edit Mode'}
+            >
+              <button
+                type="button"
+                onClick={() => setEditSurfaceMode('sheet')}
+                className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap cursor-pointer ${
+                  editSurfaceMode === 'sheet'
+                    ? 'bg-white text-[#991B1B] shadow-xs'
+                    : 'text-[#9A3412] hover:text-[#7C2D12]'
+                }`}
+              >
+                {or ? 'A4 ପୃଷ୍ଠା' : 'Sheet'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditSurfaceMode('form')}
+                className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer ${
+                  editSurfaceMode === 'form'
+                    ? 'bg-[#EA580C] text-white shadow-xs'
+                    : 'text-[#9A3412] hover:text-[#7C2D12]'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>{or ? 'ସହଜ ଫର୍ମ' : 'Easy Form'}</span>
+              </button>
+            </div>
+
+            <div
+              className="inline-flex p-0.5 bg-[#FEF3C7] border border-[#EA580C]/35 rounded-md"
+              role="group"
+              aria-label={or ? 'ଲଗ୍ନ ଚକ୍ର ମୋଡ୍' : 'Lagna Chart Mode'}
+            >
+              <button
+                type="button"
+                onClick={() => handleSetChartMode('manual')}
+                className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  state.chartMode === 'manual'
+                    ? 'bg-white text-[#991B1B] shadow-xs'
+                    : 'text-[#9A3412] hover:text-[#7C2D12]'
+                }`}
+              >
+                {or ? 'ମାନୁଆଲ୍' : 'Manual'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetChartMode('auto')}
+                className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  state.chartMode === 'auto'
+                    ? 'bg-[#B91C1C] text-white shadow-xs'
+                    : 'text-[#9A3412] hover:text-[#7C2D12]'
+                }`}
+              >
+                {or ? 'ସ୍ୱିସ୍ ଅଟୋ' : 'Auto'}
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => handleSetChartMode('manual')}
-              className={`min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                state.chartMode === 'manual'
-                  ? 'bg-white text-[#991B1B] shadow-xs'
-                  : 'text-[#9A3412] hover:text-[#7C2D12]'
-              }`}
+              onClick={handleClearChart}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-semibold text-[#991B1B] bg-white border border-[#EA580C]/50 hover:bg-[#FEF3C7] rounded-md inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              title={or ? 'ଲଗ୍ନ ଚକ୍ରର ସମସ୍ତ ମାନ ଖାଲି କରନ୍ତୁ' : 'Clear all values inside the Lagna chart'}
             >
-              {or ? 'ମାନୁଆଲ୍' : 'Manual'}
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSetChartMode('auto')}
-              className={`min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                state.chartMode === 'auto'
-                  ? 'bg-[#B91C1C] text-white shadow-xs'
-                  : 'text-[#9A3412] hover:text-[#7C2D12]'
-              }`}
-            >
-              {or ? 'ସ୍ୱିସ୍ ଅଟୋ' : 'Auto'}
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>{or ? 'ଚକ୍ର ଖାଲି' : 'Clear Chart'}</span>
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={handleClearChart}
-            className="min-h-[34px] px-2.5 py-1.5 text-xs font-semibold text-[#991B1B] bg-white border border-[#EA580C]/50 hover:bg-[#FEF3C7] rounded-md inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            title={or ? 'ଲଗ୍ନ ଚକ୍ରର ସମସ୍ତ ମାନ ଖାଲି କରନ୍ତୁ' : 'Clear all values inside the Lagna chart'}
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{or ? 'ଚକ୍ର ଖାଲି' : 'Clear Chart'}</span>
-          </button>
+          {/* Save / Saved List / New-Clear-All */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleSaveJatakaProfile}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-semibold text-white bg-[#EA580C] hover:bg-[#C2410C] rounded-md inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{or ? 'ସଂରକ୍ଷଣ' : 'Save'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSavedPanelOpen((v) => !v)}
+              className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded-md inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border transition-colors ${
+                savedPanelOpen
+                  ? 'bg-[#991B1B] text-white border-[#991B1B]'
+                  : 'bg-white text-[#991B1B] border-[#EA580C]/45 hover:bg-[#FEF3C7]'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>
+                {or
+                  ? `ସଂରକ୍ଷିତ (${d(savedProfiles.length)})`
+                  : `Saved (${d(savedProfiles.length)})`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen((v) => !v)}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-semibold text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-red-50 hover:text-red-700 hover:border-red-300 rounded-md inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{or ? 'ନୂଆ / ସଫା' : 'New / Clear'}</span>
+            </button>
+          </div>
+        </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#EA580C]/20">
           <div
             className="inline-flex p-0.5 bg-[#FEF3C7] border border-[#EA580C]/35 rounded-md"
             role="group"
@@ -1098,7 +1495,7 @@ export function JatakaView({
             <button
               type="button"
               onClick={() => handleChangeColorMode('color')}
-              className={`min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 colorMode === 'color'
                   ? 'bg-[#EA580C] text-white shadow-xs'
                   : 'text-[#9A3412] hover:text-[#7C2D12]'
@@ -1109,7 +1506,7 @@ export function JatakaView({
             <button
               type="button"
               onClick={() => handleChangeColorMode('bw')}
-              className={`min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`min-h-[34px] px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 colorMode === 'bw'
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'text-[#9A3412] hover:text-[#7C2D12]'
@@ -1118,55 +1515,162 @@ export function JatakaView({
               {or ? 'କଳା-ଧଳା' : 'B&W'}
             </button>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleOpenPreview}
-            disabled={exportState !== 'idle'}
-            className="min-h-[34px] px-2.5 py-1.5 text-xs font-semibold text-[#991B1B] bg-white border border-[#EA580C]/55 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>{or ? 'ପ୍ରିଭ୍ୟୁ' : 'Preview'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleDownloadJpg()}
-            disabled={exportState !== 'idle'}
-            className="min-h-[34px] px-2.5 py-1.5 text-xs font-medium text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-          >
-            {exportState === 'jpg' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <ImageIcon className="w-3.5 h-3.5" />
-            )}
-            <span>{or ? 'JPG' : 'JPG'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleDownloadPdf()}
-            disabled={exportState !== 'idle'}
-            className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-          >
-            {exportState === 'pdf' ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <FileDown className="w-3.5 h-3.5" />
-            )}
-            <span>{or ? 'PDF ଡାଉନଲୋଡ୍' : 'PDF'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handlePrint}
-            disabled={exportState !== 'idle'}
-            className="min-h-[34px] px-2.5 py-1.5 text-xs font-medium text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>{or ? 'ପ୍ରିଣ୍ଟ' : 'Print'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleOpenPreview}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-semibold text-[#991B1B] bg-white border border-[#EA580C]/55 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{or ? 'ପ୍ରିଭ୍ୟୁ' : 'Preview'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleShareSheet()}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-semibold text-[#991B1B] bg-[#FEF3C7] border border-[#EA580C]/55 hover:bg-[#FDE68A] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              {exportState === 'share' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Share2 className="w-3.5 h-3.5" />
+              )}
+              <span>{or ? 'ସେୟାର୍' : 'Share'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadJpg()}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              {exportState === 'jpg' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ImageIcon className="w-3.5 h-3.5" />
+              )}
+              <span>JPG</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadPdf()}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-3 py-1 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              {exportState === 'pdf' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <FileDown className="w-3.5 h-3.5" />
+              )}
+              <span>{or ? 'PDF ଡାଉନଲୋଡ୍' : 'PDF'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>{or ? 'ପ୍ରିଣ୍ଟ' : 'Print'}</span>
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Inline Clear All Confirmation Bar */}
+      {confirmResetOpen && (
+        <div className="no-print max-w-[794px] mx-auto bg-red-50 border border-red-300 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-semibold text-red-900">
+            {or
+              ? 'ସମସ୍ତ ତଥ୍ୟ (ଲେଖା, ସାରଣୀ ଓ ମହାଦଶା) ସଫା କରି ନୂଆ ଜାତକ ଆରମ୍ଭ କରିବେ କି?'
+              : 'Clear all fields, table cells, and Mahadasha to start a fresh Jataka?'}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmResetOpen(false)}
+              className="min-h-[32px] px-3 py-1 font-medium text-slate-700 bg-white border border-slate-300 rounded cursor-pointer"
+            >
+              {or ? 'ନାହିଁ' : 'Cancel'}
+            </button>
+            <button
+              type="button"
+              onClick={handleResetAllJataka}
+              className="min-h-[32px] px-3 py-1 font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded cursor-pointer"
+            >
+              {or ? 'ହଁ, ସଫା କରନ୍ତୁ' : 'Yes, Clear All'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Saved Jataka Profiles Collapsible Drawer */}
+      {savedPanelOpen && (
+        <div className="no-print max-w-[794px] mx-auto bg-white border border-[#EA580C]/45 rounded-lg p-3.5 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between gap-2 border-b border-orange-100 pb-2">
+            <h2 className="text-xs sm:text-sm font-bold text-[#991B1B] font-display-odia">
+              {or
+                ? `ସଂରକ୍ଷିତ ଜାତକ (${d(savedProfiles.length)})`
+                : `Saved Jatakas (${d(savedProfiles.length)})`}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setSavedPanelOpen(false)}
+              aria-label={or ? 'ବନ୍ଦ କରନ୍ତୁ' : 'Close'}
+              className="p-1 text-slate-500 hover:text-slate-900 rounded cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          {savedProfiles.length === 0 ? (
+            <p className="text-xs text-slate-500">
+              {or
+                ? 'ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଜାତକ ସଂରକ୍ଷିତ ହୋଇନାହିଁ। "ସଂରକ୍ଷଣ" ବଟନ୍ ଦବାଇ ବ୍ରାଉଜର୍‌ରେ ରଖନ୍ତୁ।'
+                : 'No saved Jatakas yet. Click Save to store locally in your browser.'}
+            </p>
+          ) : (
+            <ul className="divide-y divide-orange-100/80 max-h-[260px] overflow-y-auto">
+              {savedProfiles.map((item) => {
+                const isActive = item.id === activeProfileId;
+                return (
+                  <li
+                    key={item.id}
+                    className="py-2 flex items-center justify-between gap-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleLoadJatakaProfile(item)}
+                      className="text-left min-w-0 flex-1 cursor-pointer group"
+                    >
+                      <span
+                        className={`block text-xs sm:text-sm font-semibold truncate font-display-odia ${
+                          isActive
+                            ? 'text-[#B91C1C]'
+                            : 'text-slate-800 group-hover:text-[#EA580C]'
+                        }`}
+                      >
+                        {item.title}
+                      </span>
+                      <span className="block text-[11px] font-data text-slate-500">
+                        {d(item.dateLabel)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteJatakaProfile(item.id)}
+                      aria-label={or ? 'ହଟାନ୍ତୁ' : 'Delete'}
+                      className="p-2 text-slate-400 hover:text-red-600 rounded cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Auto Mode Birth Parameters (Strictly only fills the Lagna Chart) */}
       {state.chartMode === 'auto' && (
@@ -1187,7 +1691,7 @@ export function JatakaView({
                 type="date"
                 value={state.autoInput.date}
                 onChange={(e) => setAutoField('date', e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md tabular-nums"
+                className="w-full px-2 py-1.5 text-base sm:text-xs bg-white border border-slate-300 rounded-md tabular-nums"
               />
             </label>
             <label className="block">
@@ -1198,7 +1702,7 @@ export function JatakaView({
                 type="time"
                 value={state.autoInput.time}
                 onChange={(e) => setAutoField('time', e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md tabular-nums"
+                className="w-full px-2 py-1.5 text-base sm:text-xs bg-white border border-slate-300 rounded-md tabular-nums"
               />
             </label>
             <label className="block">
@@ -1210,7 +1714,7 @@ export function JatakaView({
                 step="0.0001"
                 value={state.autoInput.lat}
                 onChange={(e) => setAutoField('lat', e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md tabular-nums"
+                className="w-full px-2 py-1.5 text-base sm:text-xs bg-white border border-slate-300 rounded-md tabular-nums"
               />
             </label>
             <label className="block">
@@ -1222,7 +1726,7 @@ export function JatakaView({
                 step="0.0001"
                 value={state.autoInput.lon}
                 onChange={(e) => setAutoField('lon', e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md tabular-nums"
+                className="w-full px-2 py-1.5 text-base sm:text-xs bg-white border border-slate-300 rounded-md tabular-nums"
               />
             </label>
             <label className="block">
@@ -1234,7 +1738,7 @@ export function JatakaView({
                 onChange={(e) =>
                   setAutoField('ayanamsa', e.target.value as AyanamsaId)
                 }
-                className="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+                className="w-full px-2 py-1.5 text-base sm:text-xs bg-white border border-slate-300 rounded-md"
               >
                 <option value="lahiri">{or ? 'ଲାହିରୀ (ଚିତ୍ରପକ୍ଷ)' : 'Lahiri'}</option>
                 <option value="raman">{or ? 'ରମଣ' : 'Raman'}</option>
@@ -1245,7 +1749,7 @@ export function JatakaView({
               type="button"
               onClick={() => void handleAutoComputeLagnaChart(state.autoInput)}
               disabled={computingChart}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-[#9A3412] hover:bg-[#7C2D12] disabled:opacity-60 rounded-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer h-[34px]"
+              className="px-3 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-60 rounded-md inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer min-h-[38px]"
             >
               {computingChart ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1255,6 +1759,21 @@ export function JatakaView({
               <span>{or ? 'ଚକ୍ର ପୂରଣ' : 'Fill Chart'}</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Single-A4 Print Overflow Guard Warning */}
+      {sheetOverflow && (
+        <div
+          role="alert"
+          className="no-print max-w-[794px] mx-auto px-3.5 py-2 rounded-md text-xs font-medium flex items-center gap-2 border border-amber-300 bg-amber-50 text-amber-950"
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
+          <span>
+            {or
+              ? 'ଲେଖା ଟିକିଏ ଅଧିକ ଲମ୍ବା ହୋଇଥିବାରୁ A4 ପୃଷ୍ଠା ସୀମା ଟପିପାରେ — PDF ଡାଉନଲୋଡ୍ କଲେ ଏହା ସ୍ୱୟଂଚାଳିତ ଭାବେ ୧ ପୃଷ୍ଠାରେ ଫିଟ୍ ହେବ।'
+              : 'Text is slightly long for direct A4 print — use PDF download to auto-fit cleanly onto 1 single page.'}
+          </span>
         </div>
       )}
 
@@ -1281,14 +1800,398 @@ export function JatakaView({
         </div>
       )}
 
-      {/* Main Single-A4 Formatted Jataka Paper Sheet wrapped in Android-friendly Fit / 100% Scaler */}
+      {/* Mobile-friendly 16px Touch Form View (no auto-zoom on Android) */}
+      {editSurfaceMode === 'form' && (
+        <div className="no-print max-w-[794px] mx-auto space-y-4">
+          <div className="bg-[#FFFBEB] border border-[#EA580C]/45 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#991B1B]">
+              {or
+                ? 'ମୋବାଇଲ୍ ସହଜ ଫର୍ମ — ଏଠାରେ ଲେଖିଲେ A4 ପୃଷ୍ଠା ସ୍ୱୟଂଚାଳିତ ଅଦ୍ୟତନ ହେବ।'
+                : 'Easy Mobile Form — everything typed here updates the A4 sheet automatically.'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditSurfaceMode('sheet')}
+              className="min-h-[34px] px-3 py-1 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-md cursor-pointer"
+            >
+              {or ? 'A4 ପୃଷ୍ଠା ଦେଖନ୍ତୁ' : 'View A4 Sheet'}
+            </button>
+          </div>
+
+          {/* Card 1: Personal & Birth Fields */}
+          <section className="bg-white border border-orange-200 rounded-lg p-3.5 sm:p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#991B1B] font-display-odia border-b border-orange-100 pb-2">
+              {or ? 'ଜାତକଙ୍କ ବ୍ୟକ୍ତିଗତ ଓ ଜନ୍ମ ବିବରଣୀ' : 'Birth & Personal Details'}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {PERSONAL_FIELDS.map((field) => (
+                <label key={field.name} className="block">
+                  <span className="block text-xs font-semibold text-[#991B1B] mb-1 font-display-odia">
+                    {or ? field.or : field.en}
+                  </span>
+                  <input
+                    type="text"
+                    value={getField(field.name)}
+                    onChange={(e) => setField(field.name, e.target.value)}
+                    className="w-full min-h-[40px] px-3 py-1.5 text-base sm:text-sm bg-[#FFFDF5] border border-orange-200 rounded-md focus:border-[#B91C1C] outline-none"
+                  />
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {/* Card 2: Lagna Chart Quick Editor */}
+          <section className="bg-white border border-orange-200 rounded-lg p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100 pb-2">
+              <h2 className="text-sm font-bold text-[#991B1B] font-display-odia">
+                {or ? 'ଲଗ୍ନ ଚକ୍ର ସମ୍ପାଦନା' : 'Lagna Chart Editor'}
+              </h2>
+              <button
+                type="button"
+                onClick={handleClearChart}
+                className="min-h-[32px] px-2.5 py-1 text-xs font-semibold text-[#991B1B] bg-[#FEF3C7] border border-[#EA580C]/45 rounded inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{or ? 'ଚକ୍ର ଖାଲି' : 'Clear Chart'}</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block">
+                <span className="block text-xs font-semibold text-[#991B1B] mb-1 font-display-odia">
+                  {or ? 'ଲଗ୍ନ ରାଶି' : 'Lagna Rashi'}
+                </span>
+                <select
+                  value={
+                    state.manualChart.lagnaRashiIndex === null
+                      ? ''
+                      : String(state.manualChart.lagnaRashiIndex)
+                  }
+                  onChange={(e) =>
+                    handleSetLagnaRashi(
+                      e.target.value === '' ? null : Number(e.target.value)
+                    )
+                  }
+                  className="w-full min-h-[40px] px-3 py-1.5 text-base sm:text-sm bg-[#FFFDF5] border border-orange-200 rounded-md"
+                >
+                  <option value="">{or ? 'ବଛା ଯାଇନାହିଁ' : 'None'}</option>
+                  {RASHIS.map((r, idx) => (
+                    <option key={r.shortEn} value={String(idx)}>
+                      {or ? r.or : r.en}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold text-[#991B1B] mb-1 font-display-odia">
+                  {or ? 'ମଧ୍ୟ ଘର ଲେଖା' : 'Center Box Text'}
+                </span>
+                <input
+                  type="text"
+                  value={state.manualChart.centerText}
+                  onChange={(e) => handleChangeCenterText(e.target.value)}
+                  placeholder={or ? 'ଯଥା: ୨୩/୧୧' : 'e.g. 23/11'}
+                  className="w-full min-h-[40px] px-3 py-1.5 text-base sm:text-sm bg-[#FFFDF5] border border-orange-200 rounded-md"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              {MANUAL_PLANET_ORDER.map((pid) => {
+                const lbl = MANUAL_PLANET_LABELS[pid];
+                const assigned = findPlanetRashiInManual(
+                  state.manualChart.planetsByRashi,
+                  pid
+                );
+                return (
+                  <label key={pid} className="flex items-center justify-between gap-2 bg-[#FFFDF5] border border-orange-100 rounded-md px-2.5 py-1.5">
+                    <span className="text-xs font-semibold text-[#991B1B] font-display-odia">
+                      {or ? lbl.or : lbl.en}
+                    </span>
+                    <select
+                      value={assigned === null ? '' : String(assigned)}
+                      onChange={(e) =>
+                        handleAssignPlanetToRashi(
+                          pid,
+                          e.target.value === '' ? null : Number(e.target.value)
+                        )
+                      }
+                      className="min-h-[36px] px-2 py-1 text-base sm:text-xs bg-white border border-orange-200 rounded"
+                    >
+                      <option value="">—</option>
+                      {RASHIS.map((r, idx) => (
+                        <option key={r.shortEn} value={String(idx)}>
+                          {or ? r.or : r.shortEn}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="pt-2 border-t border-orange-100 space-y-2">
+              <h3 className="text-xs font-bold text-[#991B1B] font-display-odia">
+                {or ? 'ଲଗ୍ନ ଓ ଗ୍ରହ ସ୍ଫୁଟ ସ୍ତମ୍ଭ (ଲଗ୍ନ – କେ)' : 'Lagna & Graha Middle Column (Lag – Ket)'}
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {GRAHA_LIST_FIELDS.map((item) => (
+                  <label key={item.name} className="flex items-center gap-1.5 bg-[#FFFDF5] border border-orange-100 rounded-md px-2 py-1">
+                    <span className="text-xs font-bold text-[#991B1B] whitespace-nowrap font-display-odia">
+                      {or ? item.or : item.en}&nbsp;—
+                    </span>
+                    <input
+                      type="text"
+                      value={getField(item.name)}
+                      onChange={(e) => setField(item.name, e.target.value)}
+                      aria-label={or ? item.or : item.en}
+                      className="flex-1 min-w-0 min-h-[34px] px-1.5 py-0.5 text-base sm:text-xs bg-white border border-orange-200 rounded"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Card 3: Jataha(x) & Purvaha / Paraha 6x7 Table */}
+          <section className="bg-white border border-orange-200 rounded-lg p-3.5 sm:p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100 pb-2">
+              <h2 className="text-sm font-bold text-[#991B1B] font-display-odia">
+                {or ? 'ଜାତାହ ଓ ପୂର୍ବାହ / ପରାହ ସାରଣୀ' : 'Jataha & Purvaha / Paraha Table'}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={state.jatahaDay}
+                  onChange={(e) =>
+                    setState((prev) => ({
+                      ...prev,
+                      jatahaDay: e.target.value as JatahaDayNumber,
+                    }))
+                  }
+                  aria-label={or ? 'ଜାତାହ ବାର' : 'Jataha Day'}
+                  className="min-h-[36px] px-2.5 py-1 text-base sm:text-xs font-semibold text-[#991B1B] bg-[#FEF3C7] border border-[#EA580C]/45 rounded-md"
+                >
+                  {JATAHA_WEEKDAYS.map((wd) => (
+                    <option key={wd.num} value={wd.num}>
+                      {or ? `ଜାତାହ(${d(wd.num)}) — ${wd.or}` : `Jataha(${d(wd.num)}) — ${wd.en}`}
+                    </option>
+                  ))}
+                </select>
+                <div className="inline-flex items-center gap-1 bg-[#FEF3C7] border border-[#EA580C]/45 rounded-md px-2 py-0.5">
+                  <select
+                    value={state.ahnaMode}
+                    onChange={(e) =>
+                      setState((prev) => ({
+                        ...prev,
+                        ahnaMode: e.target.value as AhnaMode,
+                      }))
+                    }
+                    aria-label={or ? 'ପୂର୍ବାହ / ପରାହ' : 'Purvaha / Paraha'}
+                    className="min-h-[34px] text-base sm:text-xs font-semibold text-[#991B1B] bg-transparent outline-none"
+                  >
+                    <option value="purvaha">{or ? 'ପୂର୍ବାହ' : 'Purvaha'}</option>
+                    <option value="paraha">{or ? 'ପରାହ' : 'Paraha'}</option>
+                  </select>
+                  <span className="text-xs font-bold text-[#991B1B]">(</span>
+                  <input
+                    type="text"
+                    value={state.ahnaX}
+                    onChange={(e) =>
+                      setState((prev) => ({ ...prev, ahnaX: e.target.value }))
+                    }
+                    placeholder="x"
+                    aria-label={or ? 'ପୂର୍ବାହ / ପରାହ (x)' : 'Purvaha / Paraha (x)'}
+                    className="w-10 min-h-[30px] px-1 text-base sm:text-xs text-center font-semibold text-[#991B1B] bg-white border border-orange-200 rounded"
+                  />
+                  <span className="text-xs font-bold text-[#991B1B]">)</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {Array.from({ length: 7 }, (_, r) => (
+                <div
+                  key={r}
+                  className="bg-[#FFFDF5] border border-orange-100 rounded-md p-2.5 space-y-2"
+                >
+                  <div className="text-[11px] font-bold text-[#991B1B]">
+                    {or ? `ଧାଡ଼ି ${d(r + 1)}` : `Row ${d(r + 1)}`}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[0, 1, 2].map((c) => {
+                      const key = `g_${r}_${c}`;
+                      return (
+                        <input
+                          key={key}
+                          type="text"
+                          value={getField(key)}
+                          onChange={(e) => setField(key, e.target.value)}
+                          placeholder={or ? `ଜା-${d(c + 1)}` : `J-${d(c + 1)}`}
+                          className="w-full min-h-[38px] px-2 py-1 text-base sm:text-xs text-center bg-white border border-orange-200 rounded"
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[3, 4, 5].map((c) => {
+                      const key = `g_${r}_${c}`;
+                      const shortLbl =
+                        state.ahnaMode === 'purvaha'
+                          ? or
+                            ? 'ପୂ'
+                            : 'Pu'
+                          : or
+                            ? 'ପ'
+                            : 'Pa';
+                      return (
+                        <input
+                          key={key}
+                          type="text"
+                          value={getField(key)}
+                          onChange={(e) => setField(key, e.target.value)}
+                          placeholder={`${shortLbl}-${d(c - 2)}`}
+                          className="w-full min-h-[38px] px-2 py-1 text-base sm:text-xs text-center bg-white border border-orange-200 rounded"
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Card 4: Mahadasha (6 boxed pairs of Bhokta / Bhogya) */}
+          <section className="bg-white border border-orange-200 rounded-lg p-3.5 sm:p-4 space-y-2.5">
+            <h2 className="text-sm font-bold text-[#991B1B] font-display-odia border-b border-orange-100 pb-2">
+              {or ? 'ମହାଦଶା (୬ ଯୋଡ଼ା — ଭୋକ୍ତ ଓ ଭୋଗ୍ୟ)' : 'Mahadasha (6 Pairs — Bhokta & Bhogya)'}
+            </h2>
+            <div className="space-y-2">
+              {Array.from({ length: 6 }, (_, i) => {
+                const lordKey = `d_lord_${i}`;
+                const bhogaKey = `d_bhoga_${i}`;
+                const bhogyaKey = `d_bhogya_${i}`;
+                return (
+                  <div
+                    key={i}
+                    className="grid grid-cols-1 sm:grid-cols-[120px_1fr_1fr] gap-2 bg-[#FFFDF5] border border-orange-100 rounded-md p-2"
+                  >
+                    <label className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-[#991B1B] whitespace-nowrap">
+                        {d(i + 1)}.
+                      </span>
+                      <input
+                        type="text"
+                        value={getField(lordKey)}
+                        onChange={(e) => setField(lordKey, e.target.value)}
+                        placeholder={or ? 'ଗ୍ରହ/ଦଶା' : 'Planet'}
+                        aria-label={`${or ? 'ମହାଦଶା ଘର' : 'Mahadasha box'} ${d(i + 1)}`}
+                        className="w-full min-w-0 min-h-[38px] px-2.5 py-1 text-base sm:text-sm bg-white border border-orange-200 rounded"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-[#991B1B] whitespace-nowrap min-w-[50px]">
+                        {or ? 'ଭୋକ୍ତ :' : 'Bhokta :'}
+                      </span>
+                      <input
+                        type="text"
+                        value={getField(bhogaKey)}
+                        onChange={(e) => setField(bhogaKey, e.target.value)}
+                        className="flex-1 min-w-0 min-h-[38px] px-2.5 py-1 text-base sm:text-sm bg-white border border-orange-200 rounded"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-[#991B1B] whitespace-nowrap min-w-[50px]">
+                        {or ? 'ଭୋଗ୍ୟ :' : 'Bhogya :'}
+                      </span>
+                      <input
+                        type="text"
+                        value={getField(bhogyaKey)}
+                        onChange={(e) => setField(bhogyaKey, e.target.value)}
+                        className="flex-1 min-w-0 min-h-[38px] px-2.5 py-1 text-base sm:text-sm bg-white border border-orange-200 rounded"
+                      />
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Card 5: Footer Fields + Place/Date + Ganaka */}
+          <section className="bg-white border border-orange-200 rounded-lg p-3.5 sm:p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#991B1B] font-display-odia border-b border-orange-100 pb-2">
+              {or ? 'ଶୁଭ-ଅଶୁଭ ବିବରଣୀ ଓ ଗଣକ' : 'Auspicious Details & Ganaka'}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {FOOTER_FIELDS.map((field) => (
+                <label key={field.name} className="block">
+                  <span className="block text-xs font-semibold text-[#991B1B] mb-1 font-display-odia">
+                    {or ? field.or : field.en}
+                  </span>
+                  <input
+                    type="text"
+                    value={getField(field.name)}
+                    onChange={(e) => setField(field.name, e.target.value)}
+                    className="w-full min-h-[40px] px-3 py-1.5 text-base sm:text-sm bg-[#FFFDF5] border border-orange-200 rounded-md focus:border-[#B91C1C] outline-none"
+                  />
+                </label>
+              ))}
+              <label className="block">
+                <span className="block text-xs font-semibold text-[#991B1B] mb-1 font-display-odia">
+                  {or ? 'ସ୍ଥାନ / ତାରିଖ' : 'Place / Date'}
+                </span>
+                <input
+                  type="text"
+                  value={getField('place_date')}
+                  onChange={(e) => setField('place_date', e.target.value)}
+                  className="w-full min-h-[40px] px-3 py-1.5 text-base sm:text-sm bg-[#FFFDF5] border border-orange-200 rounded-md focus:border-[#B91C1C] outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="block text-xs font-semibold text-[#991B1B] mb-1 font-display-odia">
+                  {or ? 'ଗଣକ (ନାମ)' : 'Astrologer (Ganaka)'}
+                </span>
+                <input
+                  type="text"
+                  value={getField('ganaka_name')}
+                  onChange={(e) => setField('ganaka_name', e.target.value)}
+                  placeholder={or ? 'ଗଣକଙ୍କ ନାମ ଲେଖନ୍ତୁ' : 'Enter Ganaka name'}
+                  className="w-full min-h-[40px] px-3 py-1.5 text-base sm:text-sm bg-[#FFFDF5] border border-orange-200 rounded-md focus:border-[#B91C1C] outline-none"
+                />
+              </label>
+            </div>
+            <div className="pt-2 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditSurfaceMode('sheet')}
+                className="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-[#991B1B] bg-[#FEF3C7] border border-[#EA580C]/50 rounded-md cursor-pointer"
+              >
+                {or ? 'A4 ପୃଷ୍ଠା ଦେଖନ୍ତୁ' : 'View A4 Sheet'}
+              </button>
+              <button
+                type="button"
+                onClick={handleOpenPreview}
+                className="min-h-[38px] px-4 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>{or ? 'ପ୍ରିଭ୍ୟୁ ଓ ଡାଉନଲୋଡ୍' : 'Preview & Export'}</span>
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* Main Single-A4 Formatted Jataka Paper Sheet wrapped in Android-friendly Fit / 100% Scaler (kept mounted for instant JPG/PDF/Print) */}
+      <div
+        className={
+          editSurfaceMode === 'form'
+            ? 'fixed -left-[2500px] top-0 w-[794px] opacity-0 pointer-events-none print:static print:w-auto print:opacity-100 print:pointer-events-auto'
+            : undefined
+        }
+      >
       <ScaledPatrikaPreview lang={lang}>
         <div
           ref={sheetRef}
           id="jataka-sheet"
           className={`jataka-sheet ${
             colorMode === 'bw' ? 'jataka-bw' : 'patrika-color-surface'
-          }`}
+          }${sheetCompact ? ' jataka-compact' : ''}${sheetOverflow ? ' jataka-overflow' : ''}`}
         >
         <div className="jataka-frame-outer">
           <div className="jataka-frame-inner">
@@ -1297,31 +2200,26 @@ export function JatakaView({
             <JatakaCornerOrnament className="bottom-1 left-1 scale-y-[-1]" />
             <JatakaCornerOrnament className="bottom-1 right-1 scale-[-1]" />
 
-            {/* 5-Column Sacred Header: Top-Left Vector Ganesha · Invocation · Center Swastik + ଜାତକ Crest · Invocation · Top-Right Vector Shiva Parvati */}
+            {/* 5-Column Sacred Header: Top-Left Vector Ganesha · Invocation · Center Prominent Swastik · Invocation · Top-Right Vector Shiva Parvati */}
             <header className="jataka-header-top">
               <div className="flex items-center justify-center">
                 <JatakaGaneshaEmblem />
               </div>
 
               <div className="jataka-invocation font-display-odia">
-                “ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ୟ୍ୟକୋଟି ସମପ୍ରଭ,
+                || ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ୟ୍ୟକୋଟି ସମପ୍ରଭ,
                 <br />
-                ନିର୍ବିଘ୍ନଂ କୁରୁମେ ଦେବ ସର୍ବ କାର୍ୟ୍ୟେଷୁ ସର୍ବଦା।”
+                ନିର୍ବିଘ୍ନଂ କୁରୁମେ ଦେବ ସର୍ବ କାର୍ୟ୍ୟେଷୁ ସର୍ବଦା ||
               </div>
 
-              <div className="flex flex-col items-center justify-center gap-1">
-                <div className="jataka-swastik-center" aria-hidden="true">
-                  卐
-                </div>
-                <h1 className="jataka-title-crest font-display-odia whitespace-nowrap">
-                  {or ? 'ଜାତକ' : 'JATAKA'}
-                </h1>
+              <div className="jataka-swastik-center flex items-center justify-center px-1">
+                <JatakaSwastikEmblem />
               </div>
 
               <div className="jataka-invocation font-display-odia">
-                “ଆଦିତ୍ୟାଦି ଗ୍ରହାସର୍ବେ ନକ୍ଷତ୍ରାଣୀ ଶରାଶୟଃ
+                || ଆଦିତ୍ୟାଦି ଗ୍ରହାସର୍ବେ ନକ୍ଷତ୍ରାଣୀ ଶରାଶୟଃ
                 <br />
-                ବାର୍ଷମାୟୁ ପ୍ରକୁଳନ୍ତ ସଶ୍ୟସ୍ତେ ଜନ୍ମ ପତ୍ରିକା”
+                ବାର୍ଷମାୟୁ ପ୍ରକୁଳନ୍ତ ସଶ୍ୟସ୍ତେ ଜନ୍ମ ପତ୍ରିକା ||
               </div>
 
               <div className="flex items-center justify-center">
@@ -1380,11 +2278,44 @@ export function JatakaView({
             )}
           </div>
 
+          <div className="jataka-graha-col">
+            {GRAHA_LIST_FIELDS.map((item) => {
+              const val = getField(item.name);
+              const mirrorText = val.length > 0 ? val : '\u00A0';
+              return (
+                <div key={item.name} className="jataka-graha-row">
+                  <span className="jataka-graha-lbl font-display-odia">
+                    {or ? item.or : item.en}&nbsp;—
+                  </span>
+                  <span className="jataka-autosize jataka-graha-autosize">
+                    <span className="jataka-autosize-mirror" aria-hidden="true">
+                      {mirrorText}
+                    </span>
+                    {exportCapture ? (
+                      <span className="jataka-graha-val">
+                        {val.trim() ? val.trim() : '\u00A0'}
+                      </span>
+                    ) : (
+                      <input
+                        type="text"
+                        name={item.name}
+                        value={val}
+                        onChange={(e) => setField(item.name, e.target.value)}
+                        aria-label={or ? item.or : item.en}
+                        className="jataka-graha-input"
+                      />
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
           <div className="flex items-center justify-center w-full">
             <JatakaRashiChakra
               lang={lang}
               useOdiaDigits={useOdiaDigits}
-              className="w-full max-w-[292px] h-auto select-none block"
+              className="w-full max-w-[288px] h-auto select-none block"
             />
           </div>
         </section>
@@ -1573,6 +2504,7 @@ export function JatakaView({
                           : or
                             ? 'ପରାହ'
                             : 'Paraha'}
+                        ({state.ahnaX.trim() ? state.ahnaX.trim() : '\u00A0'})
                       </span>
                     ) : (
                       <>
@@ -1584,36 +2516,53 @@ export function JatakaView({
                             : or
                               ? 'ପରାହ'
                               : 'Paraha'}
+                          ({state.ahnaX.trim() ? state.ahnaX.trim() : '\u00A0'})
                         </span>
-                        <span className="no-print relative inline-flex items-center justify-center px-1.5 border-b border-dashed border-[#9A3412] hover:bg-[#FFF7ED] rounded-xs">
-                          <span>
-                            {state.ahnaMode === 'purvaha'
-                              ? or
-                                ? 'ପୂର୍ବାହ'
-                                : 'Purvaha'
-                              : or
-                                ? 'ପରାହ'
-                                : 'Paraha'}
+                        <span className="no-print inline-flex items-center justify-center gap-0.5">
+                          <span className="relative inline-flex items-center justify-center px-1 border-b border-dashed border-[#9A3412] hover:bg-[#FFF7ED] rounded-xs">
+                            <span>
+                              {state.ahnaMode === 'purvaha'
+                                ? or
+                                  ? 'ପୂର୍ବାହ'
+                                  : 'Purvaha'
+                                : or
+                                  ? 'ପରାହ'
+                                  : 'Paraha'}
+                            </span>
+                            <span className="ml-0.5 text-[9px] leading-none text-[#9A3412]" aria-hidden="true">
+                              ▾
+                            </span>
+                            <select
+                              value={state.ahnaMode}
+                              onChange={(e) =>
+                                setState((prev) => ({
+                                  ...prev,
+                                  ahnaMode: e.target.value as AhnaMode,
+                                }))
+                              }
+                              aria-label={
+                                or ? 'ପୂର୍ବାହ କିମ୍ବା ପରାହ ବାଛନ୍ତୁ' : 'Choose Purvaha or Paraha'
+                              }
+                              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                            >
+                              <option value="purvaha">{or ? 'ପୂର୍ବାହ' : 'Purvaha'}</option>
+                              <option value="paraha">{or ? 'ପରାହ' : 'Paraha'}</option>
+                            </select>
                           </span>
-                          <span className="ml-1 text-[9px] leading-none text-[#9A3412]" aria-hidden="true">
-                            ▾
-                          </span>
-                          <select
-                            value={state.ahnaMode}
+                          <span>(</span>
+                          <input
+                            type="text"
+                            value={state.ahnaX}
                             onChange={(e) =>
-                              setState((prev) => ({
-                                ...prev,
-                                ahnaMode: e.target.value as AhnaMode,
-                              }))
+                              setState((prev) => ({ ...prev, ahnaX: e.target.value }))
                             }
+                            placeholder="x"
                             aria-label={
-                              or ? 'ପୂର୍ବାହ କିମ୍ବା ପରାହ ବାଛନ୍ତୁ' : 'Choose Purvaha or Paraha'
+                              or ? 'ପୂର୍ବାହ / ପରାହ (x) ଲେଖନ୍ତୁ' : 'Enter Purvaha / Paraha (x)'
                             }
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          >
-                            <option value="purvaha">{or ? 'ପୂର୍ବାହ' : 'Purvaha'}</option>
-                            <option value="paraha">{or ? 'ପରାହ' : 'Paraha'}</option>
-                          </select>
+                            className="jataka-ahna-x-input"
+                          />
+                          <span>)</span>
                         </span>
                       </>
                     )}
@@ -1626,13 +2575,22 @@ export function JatakaView({
                     {([0, 1, 2, 3, 4, 5] as const).map((c) => {
                       const key = `g_${r}_${c}`;
                       const val = getField(key);
+                      const ahnaLabel = `${
+                        state.ahnaMode === 'purvaha'
+                          ? or
+                            ? 'ପୂର୍ବାହ'
+                            : 'Purvaha'
+                          : or
+                            ? 'ପରାହ'
+                            : 'Paraha'
+                      }(${state.ahnaX.trim() || 'x'})`;
                       return (
                         <td
                           key={key}
                           className={c === 2 ? 'jataka-gochara-split' : undefined}
                         >
                           {exportCapture ? (
-                            <span className="block px-1 py-0.5 text-[11.5px] leading-[1.35]">
+                            <span className="block px-1 py-0.5 text-[11.5px] leading-[1.3]">
                               {val.trim() ? val.trim() : '\u00A0'}
                             </span>
                           ) : (
@@ -1646,13 +2604,7 @@ export function JatakaView({
                                   ? or
                                     ? `ଜାତାହ(${d(state.jatahaDay)})`
                                     : `Jataha(${d(state.jatahaDay)})`
-                                  : state.ahnaMode === 'purvaha'
-                                    ? or
-                                      ? 'ପୂର୍ବାହ'
-                                      : 'Purvaha'
-                                    : or
-                                      ? 'ପରାହ'
-                                      : 'Paraha'
+                                  : ahnaLabel
                               } ${d(r + 1)}-${d((c % 3) + 1)}`}
                             />
                           )}
@@ -1666,27 +2618,45 @@ export function JatakaView({
           </div>
 
           <div className="jataka-dasha-panel">
-            <div className="jataka-dasha-heading font-display-odia">
-              {or ? 'ମହାଦଶା' : 'Mahadasha'}
+            <div className="jataka-dasha-header-grid">
+              <div className="jataka-dasha-heading font-display-odia">
+                {or ? 'ମହାଦଶା' : 'Mahadasha'}
+              </div>
+              <div aria-hidden="true" />
             </div>
-            <div className="jataka-dasha-list">
-              {Array.from({ length: 9 }, (_, i) => {
+            <div className="jataka-dasha-table-rows">
+              {Array.from({ length: 6 }, (_, i) => {
+                const lordKey = `d_lord_${i}`;
                 const bhogaKey = `d_bhoga_${i}`;
                 const bhogyaKey = `d_bhogya_${i}`;
+                const lordVal = getField(lordKey);
                 const bhogaVal = getField(bhogaKey);
                 const bhogyaVal = getField(bhogyaKey);
                 return (
-                  <div key={i} className="jataka-dasha-block">
-                    <div className="jataka-dasha-row">
-                      <span className="jataka-dasha-lbl font-display-odia">
-                        {or ? 'ଭୋକ୍ତ\u00A0:' : 'Bhokta\u00A0:'}
-                      </span>
-                      <span className="jataka-autosize jataka-dasha-autosize">
-                        <span className="jataka-autosize-mirror" aria-hidden="true">
-                          {bhogaVal.length > 0 ? bhogaVal : '\u00A0'}
+                  <div key={i} className="jataka-dasha-entry">
+                    <div className="jataka-dasha-box">
+                      {exportCapture ? (
+                        <span className="jataka-dasha-box-val">
+                          {lordVal.trim() ? lordVal.trim() : '\u00A0'}
+                        </span>
+                      ) : (
+                        <input
+                          type="text"
+                          name={lordKey}
+                          value={lordVal}
+                          onChange={(e) => setField(lordKey, e.target.value)}
+                          aria-label={`${or ? 'ମହାଦଶା' : 'Mahadasha'} ${d(i + 1)}`}
+                        />
+                      )}
+                    </div>
+
+                    <div className="jataka-dasha-lines">
+                      <div className="jataka-dasha-line">
+                        <span className="jataka-dasha-lbl font-display-odia">
+                          {or ? 'ଭୋକ୍ତ' : 'Bhokta'}
                         </span>
                         {exportCapture ? (
-                          <span className="jataka-dasha-span">
+                          <span className="jataka-dasha-line-val">
                             {bhogaVal.trim() ? bhogaVal.trim() : '\u00A0'}
                           </span>
                         ) : (
@@ -1698,19 +2668,14 @@ export function JatakaView({
                             aria-label={`${or ? 'ଭୋକ୍ତ' : 'Bhokta'} ${d(i + 1)}`}
                           />
                         )}
-                      </span>
-                    </div>
+                      </div>
 
-                    <div className="jataka-dasha-row">
-                      <span className="jataka-dasha-lbl font-display-odia">
-                        {or ? 'ଭୋଗ୍ୟ\u00A0:' : 'Bhogya\u00A0:'}
-                      </span>
-                      <span className="jataka-autosize jataka-dasha-autosize">
-                        <span className="jataka-autosize-mirror" aria-hidden="true">
-                          {bhogyaVal.length > 0 ? bhogyaVal : '\u00A0'}
+                      <div className="jataka-dasha-line">
+                        <span className="jataka-dasha-lbl font-display-odia">
+                          {or ? 'ଭୋଗ୍ୟ' : 'Bhogya'}
                         </span>
                         {exportCapture ? (
-                          <span className="jataka-dasha-span">
+                          <span className="jataka-dasha-line-val">
                             {bhogyaVal.trim() ? bhogyaVal.trim() : '\u00A0'}
                           </span>
                         ) : (
@@ -1722,7 +2687,7 @@ export function JatakaView({
                             aria-label={`${or ? 'ଭୋଗ୍ୟ' : 'Bhogya'} ${d(i + 1)}`}
                           />
                         )}
-                      </span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -1805,6 +2770,7 @@ export function JatakaView({
         </div>
       </div>
       </ScaledPatrikaPreview>
+      </div>
 
       <SheetExportPreviewModal
         open={previewOpen}
@@ -1820,6 +2786,7 @@ export function JatakaView({
         loading={previewLoading}
         exporting={exportState}
         onClose={() => setPreviewOpen(false)}
+        onShare={() => void handleShareSheet()}
         onDownloadJpg={() => void handleDownloadJpg()}
         onDownloadPdf={() => void handleDownloadPdf()}
         onPrint={() => {

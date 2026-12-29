@@ -10,12 +10,18 @@ import {
   Printer,
   RotateCcw,
   Save,
+  Share2,
   Trash2,
 } from 'lucide-react';
 import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
 import { SheetExportPreviewModal } from './SheetExportPreviewModal.tsx';
-import { downloadDataUrl, downloadPdfBlob } from '../shared/downloadHelper.ts';
+import {
+  dataUrlToBlob,
+  downloadDataUrl,
+  downloadPdfBlob,
+  shareFileOrDownload,
+} from '../shared/downloadHelper.ts';
 import {
   localizeDigits,
   type AyanamsaId,
@@ -159,8 +165,10 @@ export function PersonPatrikaView({
   const [activeBoxIndex, setActiveBoxIndex] = useState<number | null>(null);
   const [editingCenter, setEditingCenter] = useState<boolean>(false);
   const [computingChart, setComputingChart] = useState<boolean>(false);
-  const [exportState, setExportState] = useState<'idle' | 'jpg' | 'pdf'>('idle');
+  const [exportState, setExportState] = useState<'idle' | 'jpg' | 'pdf' | 'share'>('idle');
   const [exportColorMode, setExportColorMode] = useState<'color' | 'bw'>('color');
+  const [sheetCompact, setSheetCompact] = useState<boolean>(false);
+  const [sheetOverflow, setSheetOverflow] = useState<boolean>(false);
   const [previewOpen, setPreviewOpen] = useState<boolean>(false);
   const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState<boolean>(false);
@@ -207,10 +215,40 @@ export function PersonPatrikaView({
     }
   };
 
+  useEffect(() => {
+    const node = sheetRef.current;
+    if (!node) return;
+    const measure = () => {
+      const h = Math.ceil(node.scrollHeight);
+      if (h > 1134) {
+        setSheetCompact(true);
+        setSheetOverflow(true);
+      } else if (h > 1126) {
+        setSheetCompact(true);
+        setSheetOverflow(false);
+      } else {
+        setSheetOverflow(false);
+        if (h < 1075) {
+          setSheetCompact(false);
+        }
+      }
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(measure);
+      ro.observe(node);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [profile, lang]);
+
   const handleNew = () => {
     setProfile(makeBlankProfile());
     setActiveBoxIndex(null);
     setEditingCenter(false);
+    setSheetCompact(false);
+    setSheetOverflow(false);
     setStatusMsg(null);
   };
 
@@ -218,6 +256,8 @@ export function PersonPatrikaView({
     setProfile(item);
     setActiveBoxIndex(null);
     setEditingCenter(false);
+    setSheetCompact(false);
+    setSheetOverflow(false);
     setStatusMsg({ kind: 'ok', text: L.profileLoadedMsg });
   };
 
@@ -614,6 +654,30 @@ export function PersonPatrikaView({
     }
   };
 
+  const handleShareSheet = async () => {
+    setExportState('share');
+    setStatusMsg(null);
+    try {
+      const dataUrl = await captureSheetJpeg(exportColorMode);
+      const blob = await dataUrlToBlob(dataUrl);
+      const title = profile.auspiciousName.trim() || L.docTitle;
+      const result = await shareFileOrDownload(
+        blob,
+        `${makeFileSlug()}-${exportColorMode}.jpg`,
+        title
+      );
+      if (result === 'shared') {
+        setStatusMsg({ kind: 'ok', text: L.shareDoneMsg });
+      } else if (result === 'downloaded') {
+        setStatusMsg({ kind: 'ok', text: L.shareFallbackDownloadMsg });
+      }
+    } catch {
+      setStatusMsg({ kind: 'err', text: L.exportError });
+    } finally {
+      setExportState('idle');
+    }
+  };
+
   const manualFields: ReadonlyArray<{
     key: ManualFieldKey;
     label: string;
@@ -712,6 +776,20 @@ export function PersonPatrikaView({
             >
               <Eye className="w-3.5 h-3.5" />
               <span>{L.previewBtn}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleShareSheet()}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-[#991B1B] bg-white border border-[#EA580C]/55 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {exportState === 'share' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Share2 className="w-3.5 h-3.5" />
+              )}
+              <span>{exportState === 'share' ? L.sharingMsg : L.shareBtn}</span>
             </button>
 
             <button
@@ -1397,7 +1475,16 @@ export function PersonPatrikaView({
         </div>
 
         {/* RIGHT Column: Auto-Scaled A4 Portrait Janma Patrika Preview */}
-        <div className="min-w-0 w-full print:overflow-visible print:p-0 print:m-0">
+        <div className="min-w-0 w-full space-y-3 print:space-y-0 print:overflow-visible print:p-0 print:m-0">
+          {sheetOverflow && (
+            <div
+              role="alert"
+              className="no-print px-3.5 py-2 rounded-md text-xs font-medium flex items-center gap-2 border border-amber-300 bg-amber-50 text-amber-950"
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-700" />
+              <span>{L.overflowWarning}</span>
+            </div>
+          )}
           <ScaledPatrikaPreview lang={lang}>
             <JanmaPatrikaSheet
               profile={profile}
@@ -1405,6 +1492,8 @@ export function PersonPatrikaView({
               useOdiaDigits={useOdiaDigits}
               showHouseNumbers={showHouseNumbers}
               colorMode={exportColorMode}
+              compactMode={sheetCompact}
+              overflowMode={sheetOverflow}
               chartEditable={profile.chartMode === 'manual'}
               activeBoxIndex={activeBoxIndex}
               editingCenter={editingCenter}
@@ -1431,6 +1520,7 @@ export function PersonPatrikaView({
         loading={previewLoading}
         exporting={exportState}
         onClose={() => setPreviewOpen(false)}
+        onShare={() => void handleShareSheet()}
         onDownloadJpg={() => void handleDownloadJpg()}
         onDownloadPdf={() => void handleDownloadPdf()}
         onPrint={() => {

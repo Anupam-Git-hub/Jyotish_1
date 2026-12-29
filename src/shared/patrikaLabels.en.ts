@@ -109,6 +109,10 @@ export const PATRIKA_LABELS_EN = {
   exportJpgBtn: 'Download JPG',
   exportPdfBtn: 'Download A4 PDF',
   printA4Btn: 'Print A4',
+  shareBtn: 'Share',
+  sharingMsg: 'Sharing...',
+  shareDoneMsg: 'Shared successfully.',
+  shareFallbackDownloadMsg: 'Direct system share is unavailable in this browser — JPG downloaded instead.',
   previewBtn: 'Preview',
   previewTitle: 'Janma Patrika Preview (Before Download)',
   colorOption: 'Color',
@@ -118,6 +122,7 @@ export const PATRIKA_LABELS_EN = {
   exportDoneJpg: 'English JPG downloaded.',
   exportDonePdf: 'English A4 PDF downloaded.',
   exportError: 'Direct export failed. Please use Print A4 and choose Save as PDF.',
+  overflowWarning: 'Text is slightly long for direct A4 print — use Download A4 PDF to auto-fit onto 1 single page.',
 
   footerLeft: 'Traditional Janma Patrika',
   footerGanaka: 'Ganaka',

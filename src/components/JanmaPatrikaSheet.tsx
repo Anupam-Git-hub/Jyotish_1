@@ -19,6 +19,8 @@ interface JanmaPatrikaSheetProps {
   useOdiaDigits: boolean;
   showHouseNumbers: boolean;
   colorMode?: 'color' | 'bw';
+  compactMode?: boolean;
+  overflowMode?: boolean;
   chartEditable?: boolean;
   activeBoxIndex: number | null;
   editingCenter: boolean;
@@ -224,6 +226,8 @@ export function JanmaPatrikaSheet({
   useOdiaDigits,
   showHouseNumbers,
   colorMode = 'color',
+  compactMode = false,
+  overflowMode = false,
   chartEditable = true,
   activeBoxIndex,
   editingCenter,
@@ -286,12 +290,12 @@ export function JanmaPatrikaSheet({
         colorMode === 'bw'
           ? 'patrika-bw bg-white'
           : 'patrika-color-surface bg-[#FFFBEB]'
-      }`}
+      }${compactMode ? ' patrika-compact' : ''}${overflowMode ? ' patrika-overflow' : ''}`}
     >
       {/* Outer High-Contrast Red Archival Border */}
       <div className="relative flex-1 border-[2.5px] border-[#B91C1C] p-1.5 flex flex-col">
         {/* Inner Crisp Orange Hairline Border */}
-        <div className="relative flex-1 border-[1.5px] border-[#EA580C] px-5 py-3 flex flex-col gap-3">
+        <div className="patrika-inner-pad relative flex-1 border-[1.5px] border-[#EA580C] px-5 py-3 flex flex-col gap-3">
           {/* Four Corner Ornaments */}
           <CornerOrnament className="absolute top-1 left-1" />
           <CornerOrnament className="absolute top-1 right-1 scale-x-[-1]" />
@@ -299,7 +303,7 @@ export function JanmaPatrikaSheet({
           <CornerOrnament className="absolute bottom-1 right-1 scale-[-1]" />
 
           {/* Header Band — Ganesha | Invocation & Title | Swastik */}
-          <header className="shrink-0 grid grid-cols-[66px_1fr_66px] items-center gap-2 pt-0.5 pb-2 px-1 border-b-[1.8px] border-[#EA580C]">
+          <header className="patrika-header-band shrink-0 grid grid-cols-[66px_1fr_66px] items-center gap-2 pt-0.5 pb-2 px-1 border-b-[1.8px] border-[#EA580C]">
             <div className="flex items-center justify-center">
               <GaneshaEmblem />
             </div>
@@ -327,7 +331,7 @@ export function JanmaPatrikaSheet({
           </header>
 
           {/* SECTION 1: Birth & Child Details in TWO High-Contrast Columns */}
-          <section className="shrink-0 border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 px-4 py-3">
+          <section className="patrika-details-box shrink-0 border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 px-4 py-3">
             <div className="grid grid-cols-2 gap-x-5">
               {[
                 { rows: leftColumnRows, cls: 'pr-3 border-r border-[#D97706]/65' },
@@ -335,7 +339,7 @@ export function JanmaPatrikaSheet({
               ].map((col, colIdx) => (
                 <div
                   key={colIdx}
-                  className={`flex flex-col justify-between gap-2 ${col.cls}`}
+                  className={`patrika-details-col flex flex-col justify-between gap-2 ${col.cls}`}
                 >
                   {col.rows.map((row) => {
                     // For long Odia labels (e.g. ଶିଶୁର ଶୁଭନାମ (ଆଦ୍ୟାକ୍ଷର) :, ଜନ୍ମ ସମୟରେ ମହାଦଶା :), keep label + colon on one line
@@ -378,7 +382,7 @@ export function JanmaPatrikaSheet({
           </section>
 
           {/* SECTION 2 (MIDDLE): Compact High-Contrast Lagna Chakra (NO heading above) + Rashi Chakra Figure */}
-          <section className="shrink-0 py-1 flex flex-col items-center gap-2">
+          <section className="patrika-charts-band shrink-0 py-1 flex flex-col items-center gap-2">
             <div className="w-full grid grid-cols-2 gap-4 items-center justify-items-center">
               <div className="w-full flex items-center justify-center">
                 <ManualLagnaChart
@@ -525,17 +529,17 @@ export function JanmaPatrikaSheet({
           </section>
 
           {/* SECTION 3 (BOTTOM): First ଶିଶୁ ରିଷ୍ଟ, then ପ୍ରତିକାର below — strictly auto-sized to text content */}
-          <section className="shrink-0 flex flex-col gap-2.5">
+          <section className="patrika-bottom-boxes shrink-0 flex flex-col gap-2.5">
             {/* Box 1: ଶିଶୁ ରିଷ୍ଟ */}
             <div className="border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 flex flex-col h-auto">
-              <div className="px-4 py-1.5 border-b border-[#EA580C]/75 bg-[#FEF3C7] flex items-center justify-between gap-3 shrink-0">
+              <div className="patrika-note-head px-4 py-1.5 border-b border-[#EA580C]/75 bg-[#FEF3C7] flex items-center justify-between gap-3 shrink-0">
                 <h2 className="text-[16.5px] font-bold text-[#991B1B] font-display-odia whitespace-nowrap shrink-0 leading-[1.4]">
                   {L.fieldShishuRishta}
                 </h2>
                 <span className="w-1.5 h-1.5 rotate-45 bg-[#EA580C] shrink-0" />
               </div>
               <div
-                className={`px-4 py-2 min-h-[42px] h-auto whitespace-pre-wrap break-words leading-[1.55] ${manualValueCls}`}
+                className={`patrika-note-body px-4 py-2 min-h-[42px] h-auto whitespace-pre-wrap break-words leading-[1.55] ${manualValueCls}`}
               >
                 {profile.shishuRishta.trim() ? profile.shishuRishta : ''}
               </div>
@@ -543,14 +547,14 @@ export function JanmaPatrikaSheet({
 
             {/* Box 2: ପ୍ରତିକାର */}
             <div className="border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 flex flex-col h-auto">
-              <div className="px-4 py-1.5 border-b border-[#EA580C]/75 bg-[#FEF3C7] flex items-center justify-between gap-3 shrink-0">
+              <div className="patrika-note-head px-4 py-1.5 border-b border-[#EA580C]/75 bg-[#FEF3C7] flex items-center justify-between gap-3 shrink-0">
                 <h2 className="text-[16.5px] font-bold text-[#991B1B] font-display-odia whitespace-nowrap shrink-0 leading-[1.4]">
                   {L.fieldRemedies}
                 </h2>
                 <span className="w-1.5 h-1.5 rotate-45 bg-[#EA580C] shrink-0" />
               </div>
               <div
-                className={`px-4 py-2 min-h-[42px] h-auto whitespace-pre-wrap break-words leading-[1.55] ${manualValueCls}`}
+                className={`patrika-note-body px-4 py-2 min-h-[42px] h-auto whitespace-pre-wrap break-words leading-[1.55] ${manualValueCls}`}
               >
                 {profile.remedies.trim() ? profile.remedies : ''}
               </div>
@@ -558,7 +562,7 @@ export function JanmaPatrikaSheet({
           </section>
 
           {/* Footer — Warm red/orange/yellow labels with high-contrast ink */}
-          <footer className="mt-auto shrink-0 pt-2 border-t-[1.5px] border-[#EA580C] flex items-end justify-between gap-4 text-[13px] text-black">
+          <footer className="patrika-footer-band mt-auto shrink-0 pt-2 border-t-[1.5px] border-[#EA580C] flex items-end justify-between gap-4 text-[13px] text-black">
             <span className="font-display-odia font-bold text-[#991B1B] whitespace-nowrap shrink-0">
               {L.footerLeft}
             </span>
