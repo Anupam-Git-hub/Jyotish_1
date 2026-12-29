@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  Eye,
   FileImage,
   Loader2,
   Plus,
@@ -13,6 +14,8 @@ import {
 } from 'lucide-react';
 import { toJpeg } from 'html-to-image';
 import { jsPDF } from 'jspdf';
+import { SheetExportPreviewModal } from './SheetExportPreviewModal.tsx';
+import { downloadDataUrl, downloadPdfBlob } from '../shared/downloadHelper.ts';
 import {
   localizeDigits,
   type AyanamsaId,
@@ -157,6 +160,10 @@ export function PersonPatrikaView({
   const [editingCenter, setEditingCenter] = useState<boolean>(false);
   const [computingChart, setComputingChart] = useState<boolean>(false);
   const [exportState, setExportState] = useState<'idle' | 'jpg' | 'pdf'>('idle');
+  const [exportColorMode, setExportColorMode] = useState<'color' | 'bw'>('color');
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [previewDataUrl, setPreviewDataUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{
     kind: 'ok' | 'err';
     text: string;
@@ -354,6 +361,13 @@ export function PersonPatrikaView({
     }));
     setActiveBoxIndex(null);
     setEditingCenter(false);
+    setStatusMsg({
+      kind: 'ok',
+      text:
+        lang === 'or'
+          ? 'ଲଗ୍ନ ଚକ୍ରର ସମସ୍ତ ମାନ ଖାଲି କରାଗଲା।'
+          : 'All values inside the Lagna chart have been cleared.',
+    });
   };
 
   // Compute ONLY the Lagna chart automatically via Swiss Ephemeris
@@ -466,14 +480,19 @@ export function PersonPatrikaView({
     return `janma-patrika-${langTag}-${raw || 'sheet'}-${profile.date}`;
   };
 
-  const captureSheetJpeg = async (): Promise<string> => {
+  const captureSheetJpeg = async (
+    mode: 'color' | 'bw' = exportColorMode
+  ): Promise<string> => {
     const node = sheetRef.current;
     if (!node) throw new Error('Patrika sheet unavailable');
 
     // Close interactive editors before exporting so the exported sheet is spotless
     setActiveBoxIndex(null);
     setEditingCenter(false);
-    await new Promise((r) => setTimeout(r, 40));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    );
+    await new Promise((r) => setTimeout(r, 50));
 
     if (typeof document !== 'undefined' && document.fonts?.ready) {
       await document.fonts.ready;
@@ -482,9 +501,9 @@ export function PersonPatrikaView({
     const baseOpts = {
       width: PATRIKA_BASE_WIDTH,
       height: captureHeight,
-      quality: 0.96,
+      quality: 0.95,
       pixelRatio: 2,
-      backgroundColor: '#FFFFFF',
+      backgroundColor: mode === 'bw' ? '#FFFFFF' : '#FFFBEB',
       cacheBust: true,
       style: {
         margin: '0',
@@ -497,7 +516,41 @@ export function PersonPatrikaView({
     try {
       return await toJpeg(node, baseOpts);
     } catch {
-      return await toJpeg(node, { ...baseOpts, skipFonts: true });
+      try {
+        return await toJpeg(node, { ...baseOpts, pixelRatio: 1.25 });
+      } catch {
+        return await toJpeg(node, {
+          ...baseOpts,
+          pixelRatio: 1.25,
+          skipFonts: true,
+        });
+      }
+    }
+  };
+
+  const renderPreview = async (mode: 'color' | 'bw') => {
+    setPreviewLoading(true);
+    try {
+      const dataUrl = await captureSheetJpeg(mode);
+      setPreviewDataUrl(dataUrl);
+    } catch {
+      setStatusMsg({ kind: 'err', text: L.exportError });
+      setPreviewOpen(false);
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleOpenPreview = () => {
+    setStatusMsg(null);
+    setPreviewOpen(true);
+    void renderPreview(exportColorMode);
+  };
+
+  const handleChangeExportColorMode = (mode: 'color' | 'bw') => {
+    setExportColorMode(mode);
+    if (previewOpen) {
+      void renderPreview(mode);
     }
   };
 
@@ -505,11 +558,8 @@ export function PersonPatrikaView({
     setExportState('jpg');
     setStatusMsg(null);
     try {
-      const dataUrl = await captureSheetJpeg();
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `${makeFileSlug()}.jpg`;
-      a.click();
+      const dataUrl = await captureSheetJpeg(exportColorMode);
+      await downloadDataUrl(dataUrl, `${makeFileSlug()}-${exportColorMode}.jpg`);
       setStatusMsg({ kind: 'ok', text: L.exportDoneJpg });
     } catch {
       setStatusMsg({ kind: 'err', text: L.exportError });
@@ -522,7 +572,7 @@ export function PersonPatrikaView({
     setExportState('pdf');
     setStatusMsg(null);
     try {
-      const dataUrl = await captureSheetJpeg();
+      const dataUrl = await captureSheetJpeg(exportColorMode);
       const img = new Image();
       img.src = dataUrl;
       await new Promise<void>((resolve, reject) => {
@@ -552,7 +602,10 @@ export function PersonPatrikaView({
       const y = (pageH - drawH) / 2;
 
       pdf.addImage(dataUrl, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
-      pdf.save(`${makeFileSlug()}.pdf`);
+      await downloadPdfBlob(
+        pdf.output('blob'),
+        `${makeFileSlug()}-${exportColorMode}.pdf`
+      );
       setStatusMsg({ kind: 'ok', text: L.exportDonePdf });
     } catch {
       setStatusMsg({ kind: 'err', text: L.exportError });
@@ -618,14 +671,54 @@ export function PersonPatrikaView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {/* Export Actions (All settings live inside the header Gear icon) */}
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFBEB] border border-[#EA580C]/40 rounded-lg px-3 py-2">
+          {/* Color vs Black & White Option */}
+          <div
+            className="inline-flex p-0.5 bg-[#FEF3C7] border border-[#EA580C]/35 rounded-md"
+            role="group"
+            aria-label={lang === 'or' ? 'ରଙ୍ଗ ବିକଳ୍ପ' : 'Color Mode'}
+          >
+            <button
+              type="button"
+              onClick={() => handleChangeExportColorMode('color')}
+              className={`min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                exportColorMode === 'color'
+                  ? 'bg-[#EA580C] text-white shadow-xs'
+                  : 'text-[#9A3412] hover:text-[#7C2D12]'
+              }`}
+            >
+              {L.colorOption}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleChangeExportColorMode('bw')}
+              className={`min-h-[34px] px-3 py-1.5 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                exportColorMode === 'bw'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'text-[#9A3412] hover:text-[#7C2D12]'
+              }`}
+            >
+              {L.bwOption}
+            </button>
+          </div>
+
+          {/* Preview + Export Actions */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleOpenPreview}
+              disabled={exportState !== 'idle'}
+              className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-[#991B1B] bg-white border border-[#EA580C]/55 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{L.previewBtn}</span>
+            </button>
+
             <button
               type="button"
               onClick={handleDownloadJpg}
               disabled={exportState !== 'idle'}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[34px] px-3 py-1.5 text-xs font-medium text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-[#FEF3C7] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               {exportState === 'jpg' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -639,7 +732,7 @@ export function PersonPatrikaView({
               type="button"
               onClick={handleDownloadPdf}
               disabled={exportState !== 'idle'}
-              className="px-3 py-1.5 text-xs font-semibold text-white bg-[#9A3412] hover:bg-[#7C2D12] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[34px] px-3 py-1.5 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-50 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               {exportState === 'pdf' ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -656,7 +749,7 @@ export function PersonPatrikaView({
                 setEditingCenter(false);
                 setTimeout(() => window.print(), 40);
               }}
-              className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[34px] px-3 py-1.5 text-xs font-medium text-[#7C2D12] bg-white border border-[#EA580C]/45 hover:bg-[#FEF3C7] rounded-md inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{L.printA4Btn}</span>
@@ -820,16 +913,14 @@ export function PersonPatrikaView({
               <h2 className="text-sm font-semibold text-slate-900 font-display-odia">
                 {L.manualChartHeading}
               </h2>
-              {profile.chartMode === 'manual' && (
-                <button
-                  type="button"
-                  onClick={handleClearChart}
-                  className="px-2 py-1 text-xs font-medium text-slate-600 bg-slate-50 border border-slate-200 hover:border-slate-300 rounded cursor-pointer inline-flex items-center gap-1"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>{L.clearChartBtn}</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleClearChart}
+                className="min-h-[32px] px-2.5 py-1 text-xs font-semibold text-[#991B1B] bg-[#FEF3C7] border border-[#EA580C]/45 hover:bg-[#FDE68A] rounded cursor-pointer inline-flex items-center gap-1 transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{L.clearChartBtn}</span>
+              </button>
             </div>
 
             {/* Two-option mode toggle for Lagna Chart ONLY */}
@@ -1313,6 +1404,7 @@ export function PersonPatrikaView({
               lang={lang}
               useOdiaDigits={useOdiaDigits}
               showHouseNumbers={showHouseNumbers}
+              colorMode={exportColorMode}
               chartEditable={profile.chartMode === 'manual'}
               activeBoxIndex={activeBoxIndex}
               editingCenter={editingCenter}
@@ -1328,6 +1420,26 @@ export function PersonPatrikaView({
           </ScaledPatrikaPreview>
         </div>
       </section>
+
+      <SheetExportPreviewModal
+        open={previewOpen}
+        title={L.previewTitle}
+        lang={lang}
+        colorMode={exportColorMode}
+        onChangeColorMode={handleChangeExportColorMode}
+        previewDataUrl={previewDataUrl}
+        loading={previewLoading}
+        exporting={exportState}
+        onClose={() => setPreviewOpen(false)}
+        onDownloadJpg={() => void handleDownloadJpg()}
+        onDownloadPdf={() => void handleDownloadPdf()}
+        onPrint={() => {
+          setPreviewOpen(false);
+          setActiveBoxIndex(null);
+          setEditingCenter(false);
+          setTimeout(() => window.print(), 60);
+        }}
+      />
     </div>
   );
 }

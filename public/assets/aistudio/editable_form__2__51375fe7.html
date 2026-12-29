@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="or">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ଜନ୍ମ ପତ୍ରିକା (Editable Form)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Oriya:wght@400;500;600;700&family=Noto+Serif+Oriya:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #ece8e1;
+      --paper: #fffdf8;
+      --ink: #1f1a17;
+      --muted: #5a514a;
+      --accent-red: #9f1d1d;
+      --accent-green: #1f6b3b;
+      --line: #3a322d;
+      --soft-line: #b8afa5;
+      --input-bg: rgba(255, 248, 224, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: "Noto Sans Oriya", "Nirmala UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .toolbar {
+      max-width: 900px;
+      margin: 0 auto 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: #2b2522;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button.tool-btn {
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: #433a35;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      transition: background 0.15s ease;
+    }
+
+    button.tool-btn:hover {
+      background: #5b4f48;
+    }
+
+    button.tool-btn.primary {
+      background: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    button.tool-btn.primary:hover {
+      background: #17522d;
+    }
+
+    .status-banner {
+      max-width: 900px;
+      margin: 0 auto 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-banner.show {
+      display: flex;
+    }
+
+    .status-banner.info {
+      background: #e6f4ea;
+      color: #134e2a;
+      border: 1px solid #86efac;
+    }
+
+    .status-banner.warn {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .sheet {
+      max-width: 900px;
+      margin: 0 auto;
+      background: var(--paper);
+      padding: 18px 20px 24px;
+      position: relative;
+      border-radius: 6px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+      border: 10px solid transparent;
+      border-image: repeating-linear-gradient(
+        45deg,
+        #1f6b3b 0,
+        #1f6b3b 8px,
+        #fffdf8 8px,
+        #fffdf8 12px,
+        #9f1d1d 12px,
+        #9f1d1d 14px
+      ) 12;
+    }
+
+    .header-top {
+      display: grid;
+      grid-template-columns: 74px 1fr 56px 1fr 74px;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 2px solid var(--accent-green);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .header-top {
+        grid-template-columns: 1fr 1fr;
+      }
+      .swastik-center {
+        grid-column: span 2;
+      }
+      .header-top .emblem {
+        display: none;
+      }
+    }
+
+    .emblem {
+      width: 68px;
+      height: 68px;
+      border: 2px solid var(--accent-red);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-red);
+      font-weight: 700;
+      font-size: 12px;
+      text-align: center;
+      background: #fff5f2;
+      margin: 0 auto;
+    }
+
+    .invocation {
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-red);
+      line-height: 1.45;
+    }
+
+    .swastik-center {
+      text-align: center;
+      font-size: 30px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .lbl {
+      white-space: nowrap;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .fill {
+      flex: 1 1 90px;
+      min-width: 64px;
+      border: none;
+      border-bottom: 1.5px dotted var(--line);
+      background: var(--input-bg);
+      font-family: inherit;
+      font-size: 13.5px;
+      color: #0d1b2a;
+      padding: 2px 6px;
+      border-radius: 4px 4px 0 0;
+      outline: none;
+    }
+
+    .fill:focus {
+      background: #fff2b2;
+      border-bottom-style: solid;
+      border-bottom-color: var(--accent-green);
+    }
+
+    .fill.sm { flex: 0.65 1 60px; }
+    .fill.md { flex: 0.95 1 85px; }
+    .fill.lg { flex: 1.4 1 120px; }
+
+    .charts-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 18px 0 10px;
+      align-items: center;
+    }
+
+    @media (max-width: 780px) {
+      .charts-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .lagna-chakra-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .lagna-svg {
+      width: 100%;
+      max-width: 244px;
+      aspect-ratio: 1 / 1;
+      display: block;
+      user-select: none;
+      overflow: visible;
+    }
+
+    .chamber-shape {
+      cursor: pointer;
+      transition: fill 0.12s ease;
+    }
+
+    .chamber-shape:hover {
+      fill: rgba(255, 237, 213, 0.45);
+    }
+
+    .chamber-shape.is-lagna {
+      fill: #F1EFEA;
+    }
+
+    .chamber-shape.is-active {
+      fill: #FFEDD5 !important;
+    }
+
+    .lagna-svg.is-auto .chamber-shape {
+      cursor: default;
+    }
+
+    .lagna-svg.is-auto .chamber-shape:hover {
+      fill: transparent;
+    }
+
+    .lagna-svg.is-auto .chamber-shape.is-lagna:hover {
+      fill: #F1EFEA;
+    }
+
+    .lagna-popover {
+      background: #fffaf0;
+      border: 1.5px solid #d6c8b8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 0 auto 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .pill-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #1c1917;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.12s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: #1c1917;
+      background: #f5f5f4;
+    }
+
+    .pill-btn.active {
+      background: #1c1917;
+      color: #fff;
+      border-color: #1c1917;
+    }
+
+    .pop-action-btn {
+      border: 1px solid #d6d3d1;
+      background: #fff;
+      color: #1c1917;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pop-action-btn:hover {
+      background: #f5f5f4;
+    }
+
+    .pop-action-btn.primary {
+      background: #1f6b3b;
+      color: #fff;
+      border-color: #1f6b3b;
+    }
+
+    .pop-action-btn.primary:hover {
+      background: #17522d;
+    }
+
+    .south-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .lattice-svg {
+      width: 100%;
+      max-width: 340px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+
+    .dasha-section {
+      border-top: 2px solid var(--accent-green);
+      border-bottom: 2px solid var(--accent-green);
+      padding: 12px 0;
+      margin: 12px 0 14px;
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .dasha-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    table.gochara {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.gochara th,
+    table.gochara td {
+      border: 1px solid var(--line);
+      padding: 2px;
+      height: 26px;
+      text-align: center;
+    }
+
+    table.gochara thead th {
+      background: var(--accent-green);
+      color: #fff;
+      font-weight: 600;
+      padding: 4px 2px;
+    }
+
+    table.gochara td input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: var(--input-bg);
+      font-family: inherit;
+      font-size: 11.5px;
+      text-align: center;
+      outline: none;
+    }
+
+    table.gochara td input:focus {
+      background: #fff2b2;
+    }
+
+    .dasha-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dasha-block {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 6px;
+      align-items: center;
+      border-bottom: 1px dashed var(--soft-line);
+      padding-bottom: 4px;
+    }
+
+    .dasha-keys {
+      font-size: 11px;
+      line-height: 1.15;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .dasha-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dasha-lines input {
+      width: 100%;
+      border: none;
+      border-bottom: 1px dotted var(--line);
+      background: var(--input-bg);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .dasha-lines input:focus {
+      background: #fff2b2;
+    }
+
+    .footer-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .sign-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-top: 10px;
+      padding-top: 6px;
+    }
+
+    .ganaka {
+      text-align: right;
+    }
+
+    .ganaka .role {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .ganaka .name {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent-red);
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .toolbar, .status-banner, .no-print {
+        display: none !important;
+      }
+      .sheet {
+        box-shadow: none;
+        max-width: 100%;
+        border-radius: 0;
+      }
+      .chamber-shape.is-active {
+        fill: transparent !important;
+      }
+      .chamber-shape.is-lagna {
+        fill: #F1EFEA !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .fill, .house-input, .south-cell, table.gochara td input, .dasha-lines input {
+        background: transparent !important;
+        border-color: transparent !important;
+      }
+      .fill {
+        border-bottom: 1px dotted #333 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Action Toolbar -->
+  <div class="toolbar no-print">
+    <div class="toolbar-title">ଜନ୍ମ ପତ୍ରିକା — Editable Manual Form</div>
+    <div class="toolbar-actions">
+      <button type="button" class="tool-btn" id="modeToggleBtn" onclick="toggleChartMode()">Lagna: Manual</button>
+      <button type="button" class="tool-btn" id="langToggleBtn" onclick="toggleChartLang()">Lang: ଓଡ଼ିଆ</button>
+      <button type="button" class="tool-btn" id="digitToggleBtn" onclick="toggleChartDigits()">Digits: ୧୨</button>
+      <button type="button" class="tool-btn" id="houseNumToggleBtn" onclick="toggleHouseNumbers()">House #: Off</button>
+      <button type="button" class="tool-btn primary" onclick="window.print()">Print / Save PDF</button>
+      <button type="button" onclick="exportJSON()">Export JSON</button>
+      <button type="button" onclick="document.getElementById('importFile').click()">Import JSON</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <button type="button" id="clearBtn" onclick="requestClearForm()">Clear All</button>
+    </div>
+  </div>
+
+  <!-- Non-blocking Status / Confirmation Banner -->
+  <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
+    <span id="statusText"></span>
+    <div id="statusActions" class="flex gap-2"></div>
+  </div>
+
+  <!-- Main Editable Janma Patrika Sheet -->
+  <form class="sheet" id="patrikaForm" autocomplete="off">
+    <div class="header-top">
+      <div class="emblem">ଶ୍ରୀ ଗଣେଶ<br/>ଶରଣମ୍</div>
+      <div class="invocation">
+        “ବକ୍ରତୁଣ୍ଡ ମହାକାୟ ସୂର୍ୟ୍ୟକୋଟି ସମପ୍ରଭ,<br/>ନିର୍ବିଘ୍ନଂ କୁରୁମେ ଦେବ ସର୍ବ କାର୍ୟ୍ୟେଷୁ ସର୍ବଦା।”
+      </div>
+      <div class="swastik-center">卐</div>
+      <div class="invocation">
+        “ଆଦିତ୍ୟାଦି ଗ୍ରହାସର୍ବେ ନକ୍ଷତ୍ରାଣୀ ଶରାଶୟଃ<br/>ବାର୍ଷମାୟୁ ପ୍ରକୁଳନ୍ତ ସଶ୍ୟସ୍ତେ ଜନ୍ମ ପତ୍ରିକା”
+      </div>
+      <div class="emblem">ଶ୍ରୀ ଜଗନ୍ନାଥ<br/>ଶରଣମ୍</div>
+    </div>
+
+    <!-- Personal & Panchang Fields -->
+    <div class="form-grid">
+      <div class="row">
+        <span class="lbl">ଜାତକଙ୍କ ନାମ</span>
+        <input class="fill lg" name="jataka_nama" type="text" />
+        <span class="lbl">ମାତାଙ୍କ ନାମ</span>
+        <input class="fill lg" name="mata_nama" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ପିତାଙ୍କ ନା'ମ</span>
+        <input class="fill md" name="pita_nama" type="text" />
+        <span class="lbl">ଜନ୍ମ ସ୍ଥାନ</span>
+        <input class="fill md" name="janma_sthana" type="text" />
+        <span class="lbl">ଶକାବ୍ଦ</span>
+        <input class="fill sm" name="shakabda" type="text" />
+        <span class="lbl">ସନ</span>
+        <input class="fill sm" name="sana" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ତା.</span>
+        <input class="fill sm" name="tarikha" type="text" />
+        <span class="lbl">ମସିହା ସୌର ମାସ</span>
+        <input class="fill sm" name="saura_masa" type="text" />
+        <span class="lbl">ଚାନ୍ଦ ପକ୍ଷ</span>
+        <input class="fill sm" name="chanda_paksha" type="text" />
+        <span class="lbl">ତିଥି</span>
+        <input class="fill sm" name="tithi" type="text" />
+        <span class="lbl">ବାର</span>
+        <input class="fill sm" name="bara" type="text" />
+        <span class="lbl">ନକ୍ଷତ୍ର</span>
+        <input class="fill sm" name="nakshatra" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ରାଶି</span>
+        <input class="fill sm" name="rashi" type="text" />
+        <span class="lbl">ଯୋଗ</span>
+        <input class="fill sm" name="yoga" type="text" />
+        <span class="lbl">କରଣ</span>
+        <input class="fill sm" name="karana" type="text" />
+        <span class="lbl">ଘଣ୍ଟା</span>
+        <input class="fill sm" name="ghanta" type="text" />
+        <span class="lbl">ମିନିଟ୍</span>
+        <input class="fill sm" name="minute" type="text" />
+        <span class="lbl">ସେକେଣ୍ଡ</span>
+        <input class="fill sm" name="second" type="text" />
+        <span class="lbl">ଦିବା/ରାତ୍ରି</span>
+        <input class="fill sm" name="diba_ratri" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ଦଣ୍ଡ</span>
+        <input class="fill sm" name="danda" type="text" />
+        <span class="lbl">ପଳ</span>
+        <input class="fill sm" name="pala" type="text" />
+        <span class="lbl">ବିପଳ</span>
+        <input class="fill sm" name="bipala" type="text" />
+        <span class="lbl">ଲଗ୍ନ</span>
+        <input class="fill sm" name="lagna" type="text" />
+        <span class="lbl">ଗଣ</span>
+        <input class="fill sm" name="gana" type="text" />
+        <span class="lbl">ବର୍ଣ୍ଣ</span>
+        <input class="fill sm" name="barna" type="text" />
+        <span class="lbl">କ୍ଷେତ୍ର</span>
+        <input class="fill sm" name="kshetra" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ହୋରା</span>
+        <input class="fill" name="hora" type="text" />
+        <span class="lbl">ଦ୍ରେକାଣ</span>
+        <input class="fill" name="drekkana" type="text" />
+        <span class="lbl">ନବାଂଶ</span>
+        <input class="fill" name="nabamsha" type="text" />
+        <span class="lbl">ଦ୍ୱାଦଶାଂଶ</span>
+        <input class="fill" name="dwadasamsha" type="text" />
+        <span class="lbl">ତ୍ରୀଶାଂଶ</span>
+        <input class="fill" name="trimsamsha" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ନକ୍ଷତ୍ର ମାନ</span>
+        <input class="fill" name="nakshatra_mana" type="text" />
+        <span class="lbl">ନକ୍ଷତ୍ର ଭୋଗ</span>
+        <input class="fill" name="nakshatra_bhoga" type="text" />
+        <span class="lbl">ନକ୍ଷତ୍ର ଭୋଗ୍ୟ</span>
+        <input class="fill" name="nakshatra_bhogya" type="text" />
+        <span class="lbl">ଦିବାମାନ</span>
+        <input class="fill" name="dibamana" type="text" />
+      </div>
+
+      <div class="row">
+        <span class="lbl">ରାତ୍ରିମାନ</span>
+        <input class="fill" name="ratrimana" type="text" />
+        <span class="lbl">ଅହୋରାତ୍ର</span>
+        <input class="fill" name="ahoratra" type="text" />
+        <span class="lbl">ଗର୍ଭ</span>
+        <input class="fill" name="garbha" type="text" />
+        <span class="lbl">ପୁତ୍ର/କନ୍ୟା</span>
+        <input class="fill" name="putra_kanya" type="text" />
+      </div>
+    </div>
+
+    <!-- Charts Section: Purba Bharatiya Lagna Chakra + 3x3 Diamond-Lattice Odia Rashi Chakra -->
+    <div class="charts-section">
+      <div class="lagna-chakra-wrap">
+        <svg id="lagnaChakraSvg" class="lagna-svg" viewBox="0 0 600 600" role="img" aria-label="Purba Bharatiya Lagna Chakra"></svg>
+      </div>
+
+      <div class="south-wrap">
+        <svg class="lattice-svg" viewBox="0 0 600 460" role="img" aria-label="Odia Rashi Chakra Diamond Lattice">
+          <!-- Vertical grid lines at x = 228, 300, 372 (y = 106 to 394) -->
+          <g stroke="#A61C1C" stroke-width="2.4" stroke-linecap="round">
+            <line x1="228" y1="106" x2="228" y2="394" />
+            <line x1="300" y1="106" x2="300" y2="394" />
+            <line x1="372" y1="106" x2="372" y2="394" />
+
+            <!-- Horizontal grid lines at y = 178, 250, 322 (x = 156 to 444) -->
+            <line x1="156" y1="178" x2="444" y2="178" />
+            <line x1="156" y1="250" x2="444" y2="250" />
+            <line x1="156" y1="322" x2="444" y2="322" />
+
+            <!-- 45-degree diagonal lattice lines (down-left) -->
+            <line x1="228" y1="106" x2="156" y2="178" />
+            <line x1="300" y1="106" x2="156" y2="250" />
+            <line x1="372" y1="106" x2="156" y2="322" />
+            <line x1="444" y1="178" x2="228" y2="394" />
+            <line x1="444" y1="250" x2="300" y2="394" />
+            <line x1="444" y1="322" x2="372" y2="394" />
+
+            <!-- 45-degree diagonal lattice lines (down-right) -->
+            <line x1="228" y1="106" x2="444" y2="322" />
+            <line x1="300" y1="106" x2="444" y2="250" />
+            <line x1="372" y1="106" x2="444" y2="178" />
+            <line x1="156" y1="178" x2="372" y2="394" />
+            <line x1="156" y1="250" x2="300" y2="394" />
+            <line x1="156" y1="322" x2="228" y2="394" />
+
+            <!-- Three flag masts rising from top peaks y = 106 to y = 58 -->
+            <line x1="228" y1="106" x2="228" y2="58" />
+            <line x1="300" y1="106" x2="300" y2="58" />
+            <line x1="372" y1="106" x2="372" y2="58" />
+          </g>
+
+          <!-- Three triangular red flags pointing right -->
+          <g fill="#A61C1C">
+            <polygon points="228,58 256,70 228,82" />
+            <polygon points="300,58 328,70 300,82" />
+            <polygon points="372,58 400,70 372,82" />
+          </g>
+
+          <!-- Solid intersection & peak vertex dots (r="4.2") -->
+          <g fill="#A61C1C">
+            <!-- Top peaks -->
+            <circle cx="228" cy="106" r="4.2" />
+            <circle cx="300" cy="106" r="4.2" />
+            <circle cx="372" cy="106" r="4.2" />
+            <!-- Left peaks -->
+            <circle cx="156" cy="178" r="4.2" />
+            <circle cx="156" cy="250" r="4.2" />
+            <circle cx="156" cy="322" r="4.2" />
+            <!-- Right peaks -->
+            <circle cx="444" cy="178" r="4.2" />
+            <circle cx="444" cy="250" r="4.2" />
+            <circle cx="444" cy="322" r="4.2" />
+            <!-- Bottom peaks -->
+            <circle cx="228" cy="394" r="4.2" />
+            <circle cx="300" cy="394" r="4.2" />
+            <circle cx="372" cy="394" r="4.2" />
+            <!-- 3x3 inner grid intersections -->
+            <circle cx="228" cy="178" r="4.2" />
+            <circle cx="300" cy="178" r="4.2" />
+            <circle cx="372" cy="178" r="4.2" />
+            <circle cx="228" cy="250" r="4.2" />
+            <circle cx="300" cy="250" r="4.2" />
+            <circle cx="372" cy="250" r="4.2" />
+            <circle cx="228" cy="322" r="4.2" />
+            <circle cx="300" cy="322" r="4.2" />
+            <circle cx="372" cy="322" r="4.2" />
+            <!-- Diagonal midpoint intersections -->
+            <circle cx="264" cy="142" r="4.2" />
+            <circle cx="336" cy="142" r="4.2" />
+            <circle cx="192" cy="214" r="4.2" />
+            <circle cx="408" cy="214" r="4.2" />
+            <circle cx="192" cy="286" r="4.2" />
+            <circle cx="408" cy="286" r="4.2" />
+            <circle cx="264" cy="358" r="4.2" />
+            <circle cx="336" cy="358" r="4.2" />
+          </g>
+
+          <!-- Clean Odia perimeter labels -->
+          <g fill="#8B1515" font-family="'Noto Serif Oriya', 'Noto Sans Oriya', serif" font-size="20" font-weight="600" dominant-baseline="middle">
+            <!-- Top row (above the 3 flags, left to right) -->
+            <text x="208" y="34" text-anchor="middle">ମିଥୁନ (୨୦)</text>
+            <text x="300" y="34" text-anchor="middle">ବୃଷ (୬)</text>
+            <text x="392" y="34" text-anchor="middle">ମେଷ (୧୦)</text>
+
+            <!-- Left column (top to bottom) -->
+            <text x="140" y="178" text-anchor="end">କର୍କଟ (୫)</text>
+            <text x="140" y="250" text-anchor="end">ସିଂହ (୮)</text>
+            <text x="140" y="322" text-anchor="end">କନ୍ୟା (୬)</text>
+
+            <!-- Right column (top to bottom) -->
+            <text x="460" y="178" text-anchor="start">ମୀନ (୪)</text>
+            <text x="460" y="250" text-anchor="start">କୁମ୍ଭ (୩)</text>
+            <text x="460" y="322" text-anchor="start">ମକର (୧୪)</text>
+
+            <!-- Bottom row (left to right) -->
+            <text x="208" y="428" text-anchor="middle">ତୁଳା (୨୦)</text>
+            <text x="300" y="428" text-anchor="middle">ବୃଶ୍ଚିକ (୬)</text>
+            <text x="392" y="428" text-anchor="middle">ଧନୁ (୧୦)</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Inline Popover Editor for Purba Bharatiya Lagna Chakra (hidden in print/PDF) -->
+    <div id="lagnaPopover" class="lagna-popover no-print" style="display:none;"></div>
+
+    <!-- Gochara Table & Dasha / Bhoga / Bhogya Blocks -->
+    <div class="dasha-section">
+      <div>
+        <table class="gochara" id="gocharaTable">
+          <thead>
+            <tr>
+              <th>ଜାତାହ</th>
+              <th>ପୂର୍ବାହ / ପରାହ</th>
+              <th>ମହାଦଶା</th>
+            </tr>
+          </thead>
+          <tbody id="gocharaBody"></tbody>
+        </table>
+      </div>
+      <div class="dasha-list" id="dashaList"></div>
+    </div>
+
+    <!-- Footer & Ganaka Credit -->
+    <div class="footer-grid">
+      <div class="row">
+        <span class="lbl">ଘାତବାର</span>
+        <input class="fill" name="ghatabara" type="text" />
+        <span class="lbl">ଶୁଭ ରଙ୍ଗ</span>
+        <input class="fill" name="shubha_ranga" type="text" />
+      </div>
+      <div class="row">
+        <span class="lbl">ଘାତ ନକ୍ଷତ୍ର</span>
+        <input class="fill" name="ghata_nakshatra" type="text" />
+        <span class="lbl">ଶୁଭ ବାର</span>
+        <input class="fill" name="shubha_bara" type="text" />
+      </div>
+      <div class="row">
+        <span class="lbl">ଘାତ ତିଥି</span>
+        <input class="fill sm" name="ghata_tithi" type="text" />
+        <span class="lbl">ମୂଳାଙ୍କ</span>
+        <input class="fill sm" name="mulanka" type="text" />
+        <span class="lbl">ଭାଗ୍ୟାଙ୍କ</span>
+        <input class="fill sm" name="bhagyanka" type="text" />
+      </div>
+      <div class="sign-line">
+        <div class="lbl">ସ୍ଥାନ / ତାରିଖ: <input class="fill" name="place_date" type="text" style="width:200px" /></div>
+        <div class="ganaka">
+          <div class="role">ଗଣକ</div>
+          <div class="name">ଅରବିନ୍ଦ ପାଣିଗ୍ରାହୀ</div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  <script>
+    const STORAGE_KEY = "janma_patrika_editable_v1";
+    const LAGNA_STATE_KEY = "janma_patrika_lagna_chakra_v1";
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const form = document.getElementById("patrikaForm");
+    const banner = document.getElementById("statusBanner");
+    const bannerText = document.getElementById("statusText");
+    const bannerActions = document.getElementById("statusActions");
+
+    // 9 Grahas (compact abbreviations, no degrees/retrograde, single medium Rahu/Ketu)
+    const GRAHAS = [
+      { id: "Su", or: "ର", en: "Su", nameOr: "ରବି", nameEn: "Sun" },
+      { id: "Mo", or: "ଚ", en: "Mo", nameOr: "ଚନ୍ଦ୍ର", nameEn: "Moon" },
+      { id: "Ma", or: "ମ", en: "Ma", nameOr: "ମଙ୍ଗଳ", nameEn: "Mars" },
+      { id: "Me", or: "ବୁ", en: "Me", nameOr: "ବୁଧ", nameEn: "Mercury" },
+      { id: "Ju", or: "ବୃ", en: "Ju", nameOr: "ବୃହସ୍ପତି", nameEn: "Jupiter" },
+      { id: "Ve", or: "ଶୁ", en: "Ve", nameOr: "ଶୁକ୍ର", nameEn: "Venus" },
+      { id: "Sa", or: "ଶ", en: "Sa", nameOr: "ଶନି", nameEn: "Saturn" },
+      { id: "Ra", or: "ରା", en: "Ra", nameOr: "ରାହୁ", nameEn: "Rahu" },
+      { id: "Ke", or: "କେ", en: "Ke", nameOr: "କେତୁ", nameEn: "Ketu" }
+    ];
+
+    // 600x600 Open-Frame Purba Bharatiya Grid (B1=228, B2=372, inner=144x144, outer=228 deep)
+    const RASHI_CHAMBERS = [
+      {
+        id: 1, or: "ମେଷ", en: "Mesha", type: "vrect",
+        points: "228,0 372,0 372,228 228,228",
+        labelPos: { x: 300, y: 34 },
+        housePos: { x: 300, y: 60 },
+        lagnaPos: { x: 300, y: 204 },
+        anchor: { x: 300, y: 122 }
+      },
+      {
+        id: 2, or: "ବୃଷ", en: "Vrishabha", type: "tri",
+        points: "0,0 228,0 228,228",
+        raX: 228, raY: 0, dirX: -1, dirY: 1,
+        labelPos: { x: 140, y: 32 },
+        housePos: { x: 196, y: 34 },
+        lagnaPos: { x: 184, y: 132 },
+        anchor: { x: 156, y: 78 }
+      },
+      {
+        id: 3, or: "ମିଥୁନ", en: "Mithuna", type: "tri",
+        points: "0,0 0,228 228,228",
+        raX: 0, raY: 228, dirX: 1, dirY: -1,
+        labelPos: { x: 64, y: 202 },
+        housePos: { x: 26, y: 198 },
+        lagnaPos: { x: 82, y: 108 },
+        anchor: { x: 72, y: 150 }
+      },
+      {
+        id: 4, or: "କର୍କଟ", en: "Karkata", type: "hrect",
+        points: "0,228 228,228 228,372 0,372",
+        labelPos: { x: 56, y: 256 },
+        housePos: { x: 196, y: 256 },
+        lagnaPos: { x: 114, y: 350 },
+        anchor: { x: 114, y: 302 }
+      },
+      {
+        id: 5, or: "ସିଂହ", en: "Simha", type: "tri",
+        points: "0,372 228,372 0,600",
+        raX: 0, raY: 372, dirX: 1, dirY: 1,
+        labelPos: { x: 62, y: 404 },
+        housePos: { x: 26, y: 432 },
+        lagnaPos: { x: 104, y: 494 },
+        anchor: { x: 72, y: 450 }
+      },
+      {
+        id: 6, or: "କନ୍ୟା", en: "Kanya", type: "tri",
+        points: "228,372 0,600 228,600",
+        raX: 228, raY: 600, dirX: -1, dirY: -1,
+        labelPos: { x: 146, y: 576 },
+        housePos: { x: 202, y: 576 },
+        lagnaPos: { x: 162, y: 472 },
+        anchor: { x: 156, y: 522 }
+      },
+      {
+        id: 7, or: "ତୁଳା", en: "Tula", type: "vrect",
+        points: "228,372 372,372 372,600 228,600",
+        labelPos: { x: 300, y: 574 },
+        housePos: { x: 300, y: 546 },
+        lagnaPos: { x: 300, y: 404 },
+        anchor: { x: 300, y: 484 }
+      },
+      {
+        id: 8, or: "ବିଛା", en: "Vrishchika", type: "tri",
+        points: "372,372 372,600 600,600",
+        raX: 372, raY: 600, dirX: 1, dirY: -1,
+        labelPos: { x: 454, y: 576 },
+        housePos: { x: 398, y: 576 },
+        lagnaPos: { x: 438, y: 472 },
+        anchor: { x: 444, y: 522 }
+      },
+      {
+        id: 9, or: "ଧନୁ", en: "Dhanu", type: "tri",
+        points: "372,372 600,372 600,600",
+        raX: 600, raY: 372, dirX: -1, dirY: 1,
+        labelPos: { x: 538, y: 404 },
+        housePos: { x: 574, y: 432 },
+        lagnaPos: { x: 496, y: 494 },
+        anchor: { x: 528, y: 450 }
+      },
+      {
+        id: 10, or: "ମକର", en: "Makara", type: "hrect",
+        points: "372,228 600,228 600,372 372,372",
+        labelPos: { x: 544, y: 256 },
+        housePos: { x: 404, y: 256 },
+        lagnaPos: { x: 486, y: 350 },
+        anchor: { x: 486, y: 302 }
+      },
+      {
+        id: 11, or: "କୁମ୍ଭ", en: "Kumbha", type: "tri",
+        points: "372,228 600,0 600,228",
+        raX: 600, raY: 228, dirX: -1, dirY: -1,
+        labelPos: { x: 536, y: 202 },
+        housePos: { x: 574, y: 198 },
+        lagnaPos: { x: 518, y: 108 },
+        anchor: { x: 528, y: 150 }
+      },
+      {
+        id: 12, or: "ମୀନ", en: "Meena", type: "tri",
+        points: "372,0 600,0 372,228",
+        raX: 372, raY: 0, dirX: 1, dirY: 1,
+        labelPos: { x: 460, y: 32 },
+        housePos: { x: 404, y: 34 },
+        lagnaPos: { x: 416, y: 132 },
+        anchor: { x: 444, y: 78 }
+      }
+    ];
+
+    const defaultLagnaState = () => ({
+      mode: "manual", // "manual" | "auto"
+      lang: "or",     // "or" | "en"
+      digits: "or",   // "or" | "en"
+      showHouseNumbers: false,
+      lagnaRashi: 1,
+      centerText: "",
+      chambers: Array.from({ length: 12 }, (_, idx) => ({
+        rashi: idx + 1,
+        planets: [],
+        customText: ""
+      }))
+    });
+
+    let lagnaState = defaultLagnaState();
+    let activeTarget = null; // null | 1..12 | "center"
+
+    function toOdiaDigits(num) {
+      const map = ["୦", "୧", "୨", "୩", "୪", "୫", "୬", "୭", "୮", "୯"];
+      return String(num).replace(/\d/g, d => map[d]);
+    }
+
+    function formatDigit(num) {
+      return lagnaState.digits === "or" ? toOdiaDigits(num) : String(num);
+    }
+
+    function getChamber(rashiId) {
+      return lagnaState.chambers[rashiId - 1];
+    }
+
+    function saveLagnaState() {
+      try {
+        localStorage.setItem(LAGNA_STATE_KEY, JSON.stringify(lagnaState));
+      } catch (_) {}
+    }
+
+    function loadLagnaState() {
+      try {
+        const raw = localStorage.getItem(LAGNA_STATE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && Array.isArray(parsed.chambers) && parsed.chambers.length === 12) {
+          lagnaState = Object.assign(defaultLagnaState(), parsed);
+        }
+      } catch (_) {}
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function packPlanetRows(tokens, type) {
+      const n = tokens.length;
+      if (n === 0) return { rows: [], fontSize: 28 };
+      if (type === "vrect") {
+        // Mesha / Tula: stack 1 per line up to 3 tokens, then 2 per line (fontSize 30 -> 20)
+        if (n <= 3) {
+          return { rows: tokens.map(t => [t]), fontSize: n === 1 ? 30 : n === 2 ? 28 : 25 };
+        }
+        const rows = [];
+        for (let i = 0; i < n; i += 2) rows.push(tokens.slice(i, i + 2));
+        return { rows, fontSize: n <= 6 ? 22 : 20 };
+      }
+      if (type === "hrect") {
+        // Karkata / Makara: 1-3 horizontal rows (fontSize 29 -> 22)
+        if (n <= 3) return { rows: [tokens], fontSize: 29 };
+        if (n <= 6) {
+          const mid = Math.ceil(n / 2);
+          return { rows: [tokens.slice(0, mid), tokens.slice(mid)], fontSize: 25 };
+        }
+        return { rows: [tokens.slice(0, 3), tokens.slice(3, 6), tokens.slice(6)], fontSize: 22 };
+      }
+      // Right-triangles: tapering rows 3, 2, 1 (fontSize 30 -> 19)
+      if (n === 1) return { rows: [tokens], fontSize: 30 };
+      if (n === 2) return { rows: [tokens], fontSize: 26 };
+      if (n === 3) return { rows: [tokens.slice(0, 2), tokens.slice(2)], fontSize: 24 };
+      if (n === 4) return { rows: [tokens.slice(0, 2), tokens.slice(2, 4)], fontSize: 22 };
+      if (n === 5) return { rows: [tokens.slice(0, 3), tokens.slice(3, 5)], fontSize: 20 };
+      return { rows: [tokens.slice(0, 3), tokens.slice(3, 5), tokens.slice(5)], fontSize: 19 };
+    }
+
+    function updateToolbarLabels() {
+      document.getElementById("modeToggleBtn").textContent =
+        lagnaState.mode === "manual" ? "Lagna: Manual" : "Lagna: Auto";
+      document.getElementById("langToggleBtn").textContent =
+        lagnaState.lang === "or" ? "Lang: ଓଡ଼ିଆ" : "Lang: English";
+      document.getElementById("digitToggleBtn").textContent =
+        lagnaState.digits === "or" ? "Digits: ୧୨" : "Digits: 12";
+      document.getElementById("houseNumToggleBtn").textContent =
+        lagnaState.showHouseNumbers ? "House #: On" : "House #: Off";
+    }
+
+    function renderLagnaChakra() {
+      updateToolbarLabels();
+      const svg = document.getElementById("lagnaChakraSvg");
+      svg.classList.toggle("is-auto", lagnaState.mode === "auto");
+      svg.innerHTML = "";
+
+      const defs = svgEl("defs");
+      RASHI_CHAMBERS.forEach(c => {
+        const cp = svgEl("clipPath", { id: `clip-rashi-${c.id}` });
+        cp.appendChild(svgEl("polygon", { points: c.points }));
+        defs.appendChild(cp);
+      });
+      svg.appendChild(defs);
+
+      // Interactive chamber background polygons (transparent except active #FFEDD5 / Lagna #F1EFEA)
+      RASHI_CHAMBERS.forEach(c => {
+        const isLagna = lagnaState.lagnaRashi === c.id;
+        const isActive = lagnaState.mode === "manual" && activeTarget === c.id;
+        const poly = svgEl("polygon", {
+          points: c.points,
+          fill: isActive ? "#FFEDD5" : isLagna ? "#F1EFEA" : "transparent",
+          class: `chamber-shape${isLagna ? " is-lagna" : ""}${isActive ? " is-active" : ""}`,
+          "data-rashi": c.id
+        });
+        poly.addEventListener("click", () => {
+          if (lagnaState.mode !== "manual") return;
+          activeTarget = c.id;
+          renderLagnaChakra();
+          renderLagnaPopover();
+        });
+        svg.appendChild(poly);
+      });
+
+      // Center box interactive rect (x=228..372, y=228..372)
+      const isCenterActive = lagnaState.mode === "manual" && activeTarget === "center";
+      const centerRect = svgEl("rect", {
+        x: 228, y: 228, width: 144, height: 144,
+        fill: isCenterActive ? "#FFEDD5" : "transparent",
+        class: `chamber-shape${isCenterActive ? " is-active" : ""}`
+      });
+      centerRect.addEventListener("click", () => {
+        if (lagnaState.mode !== "manual") return;
+        activeTarget = "center";
+        renderLagnaChakra();
+        renderLagnaPopover();
+      });
+      svg.appendChild(centerRect);
+
+      // 600x600 open-frame grid lines in crisp dark ink (#1C1917, strokeWidth="2.9")
+      const lineAttrs = { stroke: "#1C1917", "stroke-width": "2.9", "stroke-linecap": "square" };
+      [
+        [0, 228, 600, 228],
+        [0, 372, 600, 372],
+        [228, 0, 228, 600],
+        [372, 0, 372, 600],
+        [0, 0, 228, 228],
+        [600, 0, 372, 228],
+        [0, 600, 228, 372],
+        [600, 600, 372, 372]
+      ].forEach(([x1, y1, x2, y2]) => {
+        svg.appendChild(svgEl("line", { ...lineAttrs, x1, y1, x2, y2 }));
+      });
+
+      // Clipped typography inside each of the 12 Rashi chambers
+      const isOr = lagnaState.lang === "or";
+      const sansFont = `"Noto Sans Oriya", "Nirmala UI", sans-serif`;
+      const serifFont = `"Noto Serif Oriya", "Noto Sans Oriya", serif`;
+
+      RASHI_CHAMBERS.forEach(c => {
+        const data = getChamber(c.id);
+        const isLagna = lagnaState.lagnaRashi === c.id;
+        const g = svgEl("g", {
+          "clip-path": `url(#clip-rashi-${c.id})`,
+          "pointer-events": "none"
+        });
+
+        // Rashi label (shifted inward in triangular Lagna chambers: cx + dirX * 124)
+        let labelX = c.labelPos.x;
+        let labelY = c.labelPos.y;
+        if (c.type === "tri" && isLagna) {
+          labelX = c.raX + c.dirX * 124;
+        }
+        const rashiLabel = svgEl("text", {
+          x: labelX,
+          y: labelY,
+          fill: "#1C1917",
+          "font-family": serifFont,
+          "font-weight": "700",
+          "font-size": c.type === "tri" ? 22 : 24,
+          "text-anchor": "middle",
+          "dominant-baseline": "middle"
+        });
+        rashiLabel.textContent = isOr ? c.or : c.en;
+        g.appendChild(rashiLabel);
+
+        // Optional counter-clockwise house number (1-12 from chosen Lagna)
+        if (lagnaState.showHouseNumbers) {
+          const houseNum = ((c.id - lagnaState.lagnaRashi + 12) % 12) + 1;
+          const hText = svgEl("text", {
+            x: c.housePos.x,
+            y: c.housePos.y,
+            fill: "#1E293B",
+            "font-family": sansFont,
+            "font-weight": "700",
+            "font-size": c.type === "tri" ? 18.5 : 19.5,
+            "text-anchor": "middle",
+            "dominant-baseline": "middle"
+          });
+          hText.textContent = formatDigit(houseNum);
+          g.appendChild(hText);
+        }
+
+        // Lagna marker (ଲଗ୍ନ / ASC)
+        if (isLagna) {
+          const lFontSize = c.type === "tri" ? (isOr ? 19 : 16) : (isOr ? 20.5 : 17);
+          const lagnaText = svgEl("text", {
+            x: c.lagnaPos.x,
+            y: c.lagnaPos.y,
+            fill: "#000000",
+            "font-family": serifFont,
+            "font-weight": "700",
+            "font-size": lFontSize,
+            "text-anchor": "middle",
+            "dominant-baseline": "middle"
+          });
+          lagnaText.textContent = isOr ? "ଲଗ୍ନ" : "ASC";
+          g.appendChild(lagnaText);
+        }
+
+        // Custom text overrides planet tokens; auto-scales by longest line (27 -> 17.5)
+        const custom = (data.customText || "").trim();
+        if (custom) {
+          const lines = custom.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+          const longest = Math.max(...lines.map(l => l.length), 1);
+          const fontSize = Math.max(17.5, Math.min(27, 27 - Math.max(0, longest - 4) * 1.4));
+          const lineH = fontSize * 1.18;
+          const startY = c.anchor.y - ((lines.length - 1) * lineH) / 2;
+          lines.forEach((line, idx) => {
+            const t = svgEl("text", {
+              x: c.anchor.x,
+              y: startY + idx * lineH,
+              fill: "#000000",
+              "font-family": sansFont,
+              "font-weight": "600",
+              "font-style": isOr ? "normal" : "italic",
+              "font-size": fontSize,
+              "text-anchor": "middle",
+              "dominant-baseline": "middle"
+            });
+            t.textContent = line;
+            g.appendChild(t);
+          });
+        } else if (data.planets.length > 0) {
+          const tokens = data.planets.map(id => {
+            const gObj = GRAHAS.find(x => x.id === id);
+            return gObj ? (isOr ? gObj.or : gObj.en) : id;
+          });
+          const { rows, fontSize } = packPlanetRows(tokens, c.type);
+          const lineH = fontSize * 1.18;
+          const anchorX = c.type === "tri" ? (c.raX + c.dirX * 72) : c.anchor.x;
+          const anchorY = c.type === "tri" ? (c.raY + c.dirY * 78) : c.anchor.y;
+          const startY = anchorY - ((rows.length - 1) * lineH) / 2;
+          rows.forEach((rowTokens, idx) => {
+            const t = svgEl("text", {
+              x: anchorX,
+              y: startY + idx * lineH,
+              fill: "#000000",
+              "font-family": sansFont,
+              "font-weight": "600",
+              "font-style": isOr ? "normal" : "italic",
+              "font-size": fontSize,
+              "text-anchor": "middle",
+              "dominant-baseline": "middle"
+            });
+            t.textContent = rowTokens.join(" ");
+            g.appendChild(t);
+          });
+        }
+
+        svg.appendChild(g);
+      });
+
+      // Center text (44 for short text, 34 for 6+ chars)
+      const cText = (lagnaState.centerText || "").trim();
+      if (cText) {
+        const cEl = svgEl("text", {
+          x: 300,
+          y: 300,
+          fill: "#000000",
+          "font-family": serifFont,
+          "font-weight": "700",
+          "font-size": cText.length >= 6 ? 34 : 44,
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "pointer-events": "none"
+        });
+        cEl.textContent = cText;
+        svg.appendChild(cEl);
+      }
+    }
+
+    function renderLagnaPopover() {
+      const pop = document.getElementById("lagnaPopover");
+      if (lagnaState.mode !== "manual" || activeTarget === null) {
+        pop.style.display = "none";
+        pop.innerHTML = "";
+        return;
+      }
+      pop.style.display = "block";
+      const isOr = lagnaState.lang === "or";
+
+      if (activeTarget === "center") {
+        pop.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <strong style="font-size:13.5px;">${isOr ? "କେନ୍ଦ୍ର ଲେଖା (Center Text)" : "Center Text"}</strong>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="pop-action-btn" id="popClearBtn">Clear</button>
+              <button type="button" class="pop-action-btn primary" id="popDoneBtn">Done</button>
+            </div>
+          </div>
+          <input type="text" id="popCenterInput" class="fill" style="width:100%;border:1px solid #d6d3d1;border-radius:6px;padding:6px 10px;background:#fff;" placeholder="${isOr ? 'ଉଦା: ଲଗ୍ନ / ଜନ୍ମ' : 'e.g., D-1 / Lagna'}" />
+        `;
+        const inp = document.getElementById("popCenterInput");
+        inp.value = lagnaState.centerText || "";
+        inp.addEventListener("input", () => {
+          lagnaState.centerText = inp.value;
+          saveLagnaState();
+          renderLagnaChakra();
+        });
+        document.getElementById("popClearBtn").addEventListener("click", () => {
+          lagnaState.centerText = "";
+          inp.value = "";
+          saveLagnaState();
+          renderLagnaChakra();
+        });
+        document.getElementById("popDoneBtn").addEventListener("click", () => {
+          activeTarget = null;
+          renderLagnaChakra();
+          renderLagnaPopover();
+        });
+        inp.focus();
+        return;
+      }
+
+      const chamber = getChamber(activeTarget);
+      const rInfo = RASHI_CHAMBERS[activeTarget - 1];
+      const isLagna = lagnaState.lagnaRashi === activeTarget;
+
+      pop.innerHTML = `
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+          <strong style="font-size:14px;">${isOr ? `${rInfo.or} (${rInfo.en})` : `${rInfo.en} (${rInfo.or})`}</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="pop-action-btn${isLagna ? " primary" : ""}" id="popSetLagnaBtn">${isLagna ? "✓ Lagna" : "Set as Lagna"}</button>
+            <button type="button" class="pop-action-btn" id="popClearBtn">Clear</button>
+            <button type="button" class="pop-action-btn primary" id="popDoneBtn">Done</button>
+          </div>
+        </div>
+        <div id="popPills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+        <div>
+          <label style="display:block;font-size:11.5px;color:#57534e;margin-bottom:4px;">Custom Text (overrides pills when filled, supports multiple lines):</label>
+          <textarea id="popCustomText" rows="2" style="width:100%;border:1px solid #d6d3d1;border-radius:6px;padding:6px 10px;background:#fff;font-family:inherit;font-size:13px;outline:none;"></textarea>
+        </div>
+      `;
+
+      const pillsWrap = document.getElementById("popPills");
+      GRAHAS.forEach(gr => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = chamber.planets.includes(gr.id);
+        btn.className = `pill-btn${active ? " active" : ""}`;
+        btn.textContent = isOr ? `${gr.or} (${gr.nameOr})` : `${gr.en} (${gr.nameEn})`;
+        btn.addEventListener("click", () => {
+          const idx = chamber.planets.indexOf(gr.id);
+          if (idx >= 0) chamber.planets.splice(idx, 1);
+          else chamber.planets.push(gr.id);
+          saveLagnaState();
+          renderLagnaChakra();
+          renderLagnaPopover();
+        });
+        pillsWrap.appendChild(btn);
+      });
+
+      const customTa = document.getElementById("popCustomText");
+      customTa.value = chamber.customText || "";
+      customTa.addEventListener("input", () => {
+        chamber.customText = customTa.value;
+        saveLagnaState();
+        renderLagnaChakra();
+      });
+
+      document.getElementById("popSetLagnaBtn").addEventListener("click", () => {
+        lagnaState.lagnaRashi = activeTarget;
+        saveLagnaState();
+        renderLagnaChakra();
+        renderLagnaPopover();
+      });
+
+      document.getElementById("popClearBtn").addEventListener("click", () => {
+        chamber.planets = [];
+        chamber.customText = "";
+        saveLagnaState();
+        renderLagnaChakra();
+        renderLagnaPopover();
+      });
+
+      document.getElementById("popDoneBtn").addEventListener("click", () => {
+        activeTarget = null;
+        renderLagnaChakra();
+        renderLagnaPopover();
+      });
+    }
+
+    function toggleChartMode() {
+      lagnaState.mode = lagnaState.mode === "manual" ? "auto" : "manual";
+      if (lagnaState.mode === "auto") activeTarget = null;
+      saveLagnaState();
+      renderLagnaChakra();
+      renderLagnaPopover();
+    }
+
+    function toggleChartLang() {
+      lagnaState.lang = lagnaState.lang === "or" ? "en" : "or";
+      saveLagnaState();
+      renderLagnaChakra();
+      renderLagnaPopover();
+    }
+
+    function toggleChartDigits() {
+      lagnaState.digits = lagnaState.digits === "or" ? "en" : "or";
+      saveLagnaState();
+      renderLagnaChakra();
+    }
+
+    function toggleHouseNumbers() {
+      lagnaState.showHouseNumbers = !lagnaState.showHouseNumbers;
+      saveLagnaState();
+      renderLagnaChakra();
+    }
+
+    function showBanner(message, type = "info", actions = []) {
+      bannerText.textContent = message;
+      banner.className = `status-banner show ${type}`;
+      bannerActions.innerHTML = "";
+      actions.forEach(({ label, onClick }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tool-btn";
+        btn.style.color = "#fff";
+        btn.textContent = label;
+        btn.addEventListener("click", onClick);
+        bannerActions.appendChild(btn);
+      });
+    }
+
+    function hideBanner() {
+      banner.className = "status-banner";
+      bannerActions.innerHTML = "";
+    }
+
+    // Build Gochara table rows
+    const gocharaBody = document.getElementById("gocharaBody");
+    for (let r = 0; r < 9; r++) {
+      const tr = document.createElement("tr");
+      for (let c = 0; c < 3; c++) {
+        const td = document.createElement("td");
+        td.innerHTML = `<input type="text" name="g_${r}_${c}" aria-label="Gochara row ${r + 1} col ${c + 1}" />`;
+        tr.appendChild(td);
+      }
+      gocharaBody.appendChild(tr);
+    }
+
+    // Build 9 Dasha / Bhoga / Bhogya blocks
+    const dashaList = document.getElementById("dashaList");
+    for (let i = 0; i < 9; i++) {
+      const block = document.createElement("div");
+      block.className = "dasha-block";
+      block.innerHTML = `
+        <div class="dasha-keys">ଦ<br/>ଭୋଗ<br/>ଭୋଗ୍ୟ</div>
+        <div class="dasha-lines">
+          <input type="text" name="d_bhoga_${i}" placeholder="ଭୋଗ" aria-label="Bhoga ${i + 1}" />
+          <input type="text" name="d_bhogya_${i}" placeholder="ଭୋଗ୍ୟ" aria-label="Bhogya ${i + 1}" />
+        </div>
+      `;
+      dashaList.appendChild(block);
+    }
+
+    function getFormData() {
+      const data = {};
+      form.querySelectorAll("input[name], textarea[name]").forEach(el => {
+        data[el.name] = el.value;
+      });
+      data.__lagnaChakra = lagnaState;
+      return data;
+    }
+
+    function setFormData(data) {
+      form.querySelectorAll("input[name], textarea[name]").forEach(el => {
+        if (Object.prototype.hasOwnProperty.call(data, el.name)) {
+          el.value = data[el.name];
+        }
+      });
+      if (data.__lagnaChakra && typeof data.__lagnaChakra === "object") {
+        lagnaState = Object.assign(defaultLagnaState(), data.__lagnaChakra);
+        saveLagnaState();
+        renderLagnaChakra();
+        renderLagnaPopover();
+      }
+    }
+
+    // Auto-save to localStorage
+    form.addEventListener("input", () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(getFormData()));
+      } catch (err) {
+        showBanner("Auto-save storage is unavailable in this environment.", "warn");
+      }
+    });
+
+    // Restore saved state on load
+    loadLagnaState();
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        setFormData(JSON.parse(saved));
+      }
+    } catch (err) {
+      showBanner("Could not restore previously saved form data.", "warn");
+    }
+    renderLagnaChakra();
+
+    function requestClearForm() {
+      showBanner("Clear all entered values from this Janma Patrika?", "warn", [
+        {
+          label: "Confirm Clear",
+          onClick: () => {
+            form.reset();
+            lagnaState = defaultLagnaState();
+            activeTarget = null;
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(LAGNA_STATE_KEY);
+            } catch (_) {}
+            renderLagnaChakra();
+            renderLagnaPopover();
+            showBanner("All fields cleared.", "info");
+            setTimeout(hideBanner, 2500);
+          }
+        },
+        {
+          label: "Cancel",
+          onClick: hideBanner
+        }
+      ]);
+    }
+
+    function exportJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(getFormData(), null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "janma-patrika-data.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showBanner("Exported janma-patrika-data.json.", "info");
+        setTimeout(hideBanner, 2500);
+      } catch (err) {
+        showBanner("Unable to export JSON file.", "warn");
+      }
+    }
+
+    function importJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error("Invalid format");
+          }
+          setFormData(parsed);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(getFormData()));
+          } catch (_) {}
+          showBanner(`Imported ${file.name} successfully.`, "info");
+          setTimeout(hideBanner, 2500);
+        } catch (err) {
+          showBanner("Invalid JSON file. Please select a valid Janma Patrika backup.", "warn");
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.onerror = () => {
+        showBanner("Failed to read the selected file.", "warn");
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+  </script>
+</body>
+</html>

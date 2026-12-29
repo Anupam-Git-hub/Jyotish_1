@@ -34,6 +34,7 @@ import { ComparisonPanel } from './components/ComparisonPanel.tsx';
 import { NavDrawer, type AppView } from './components/NavDrawer.tsx';
 import { SettingsModal } from './components/SettingsModal.tsx';
 import { PersonPatrikaView } from './components/PersonPatrikaView.tsx';
+import { JatakaView } from './components/JatakaView.tsx';
 import { VimshottariDashaView } from './components/VimshottariDashaView.tsx';
 import { PanjikaDayStrip } from './components/PanjikaDayStrip.tsx';
 import { YogaDetailsSection } from './components/YogaDetailsSection.tsx';
@@ -616,6 +617,12 @@ export default function App() {
                 {PATRIKA_TEXT[lang].docTitle}
               </a>
             </nav>
+          ) : activeView === 'jataka' ? (
+            <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+              <span className="text-slate-800 whitespace-nowrap shrink-0 font-display-odia">
+                {lang === 'or' ? 'ଜାତକ (ଏଡିଟେବୁଲ୍ ଫର୍ମ)' : 'Jataka (Editable Form)'}
+              </span>
+            </nav>
           ) : (
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
               <span className="text-slate-800 whitespace-nowrap shrink-0">
@@ -645,7 +652,7 @@ export default function App() {
               <Settings className="w-[18px] h-[18px]" />
             </button>
 
-            {activeView !== 'patrika' && (
+            {activeView !== 'patrika' && activeView !== 'jataka' && (
               <button
                 type="button"
                 onClick={() => {
@@ -684,6 +691,7 @@ export default function App() {
           <div className="flex items-center gap-1 py-2 min-w-max" role="tablist" aria-label="Workspace tabs">
             {([
               { id: 'patrika', label: lang === 'or' ? 'ଜନ୍ମ ପତ୍ରିକା' : 'Janma Patrika' },
+              { id: 'jataka', label: lang === 'or' ? 'ଜାତକ' : 'Jataka' },
               { id: 'workbench', label: lang === 'or' ? 'ଲଗ୍ନ ଚକ୍ର' : 'Lagna Chart' },
               { id: 'vargas', label: lang === 'or' ? 'ବର୍ଗ ଓ ଭାବ' : 'Vargas & Bhava' },
               { id: 'strengths', label: lang === 'or' ? 'ଷଡ଼ବଳ ଓ AV' : 'Shadbala & AV' },
@@ -730,6 +738,14 @@ export default function App() {
             onToggleHouseNumbers={() => setShowHouseNumbers((v) => !v)}
             onProfilesCountChange={setSavedProfilesCount}
             generateTrigger={patrikaGenerateTrigger}
+          />
+        )}
+
+        {activeView === 'jataka' && (
+          <JatakaView
+            lang={lang}
+            useOdiaDigits={useOdiaDigits}
+            showHouseNumbers={showHouseNumbers}
           />
         )}
 

@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarClock,
   Compass,
+  FileText,
   Grid2X2,
   HeartHandshake,
   ScrollText,
@@ -23,6 +24,7 @@ export type AppView =
   | 'transits'
   | 'matching'
   | 'patrika'
+  | 'jataka'
   | 'dasha';
 
 interface NavDrawerProps {
@@ -75,6 +77,12 @@ export function NavDrawer({
       sub: pt.menuPatrikaSub,
       icon: ScrollText,
       badge: savedProfilesCount > 0 ? `${pt.menuSavedCount}: ${d(savedProfilesCount)}` : undefined,
+    },
+    {
+      id: 'jataka',
+      title: or ? 'ଜାତକ' : 'Jataka',
+      sub: or ? 'ସମ୍ପୂର୍ଣ୍ଣ ଏଡିଟେବୁଲ୍ ଜାତକ ଫର୍ମ ଓ ଗୋଚର-ଦଶା' : 'Editable Jataka form, Gochara & Dasha sheet',
+      icon: FileText,
     },
     {
       id: 'workbench',

@@ -18,6 +18,7 @@ interface JanmaPatrikaSheetProps {
   lang: Language;
   useOdiaDigits: boolean;
   showHouseNumbers: boolean;
+  colorMode?: 'color' | 'bw';
   chartEditable?: boolean;
   activeBoxIndex: number | null;
   editingCenter: boolean;
@@ -43,13 +44,15 @@ function CornerOrnament({ className }: { className: string }) {
     >
       <path
         d="M3 3 L31 3 L31 6.5 L6.5 6.5 L6.5 31 L3 31 Z"
-        fill="#3F160A"
+        fill="#B91C1C"
         opacity="0.95"
+        className="patrika-svg-fill"
       />
       <path
         d="M11 11 L24 11 L24 13.5 L13.5 13.5 L13.5 24 L11 24 Z"
-        fill="#5C1D0C"
-        opacity="0.9"
+        fill="#EA580C"
+        opacity="0.95"
+        className="patrika-svg-fill"
       />
       <rect
         x="17"
@@ -57,7 +60,8 @@ function CornerOrnament({ className }: { className: string }) {
         width="4.5"
         height="4.5"
         transform="rotate(45 19.25 19.25)"
-        fill="#1C1917"
+        fill="#D97706"
+        className="patrika-svg-fill"
       />
     </svg>
   );
@@ -77,32 +81,32 @@ function GaneshaEmblem() {
       <path
         d="M22 46 A30 30 0 0 1 78 46"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#D97706"
         strokeWidth="2"
         strokeDasharray="2 3.5"
         strokeLinecap="round"
-        opacity="0.82"
+        opacity="0.9"
       />
-      <path d="M36 28 C37 20, 43 16, 50 15 C57 16, 63 20, 64 28 Z" fill="#3F160A" />
+      <path d="M36 28 C37 20, 43 16, 50 15 C57 16, 63 20, 64 28 Z" fill="#B91C1C" />
       <path
         d="M42 16 C43 11, 47 9, 50 8 C53 9, 57 11, 58 16"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#EA580C"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <circle cx="50" cy="6.5" r="2.2" fill="#3F160A" />
+      <circle cx="50" cy="6.5" r="2.2" fill="#D97706" />
       <path
         d="M34 29 Q50 25 66 29"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#EA580C"
         strokeWidth="2.6"
         strokeLinecap="round"
       />
       <path
         d="M33 34 C19 30, 10 38, 12 52 C13 62, 22 68, 30 63 C31 58, 31 52, 33 48"
         fill="none"
-        stroke="#3F160A"
+        stroke="#B91C1C"
         strokeWidth="3.3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -110,14 +114,14 @@ function GaneshaEmblem() {
       <path
         d="M28 40 C20 39, 17 45, 19 52 C20 57, 25 59, 28 56"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#EA580C"
         strokeWidth="1.7"
         strokeLinecap="round"
       />
       <path
         d="M67 34 C81 30, 90 38, 88 52 C87 62, 78 68, 70 63 C69 58, 69 52, 67 48"
         fill="none"
-        stroke="#3F160A"
+        stroke="#B91C1C"
         strokeWidth="3.3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -125,43 +129,43 @@ function GaneshaEmblem() {
       <path
         d="M72 40 C80 39, 83 45, 81 52 C80 57, 75 59, 72 56"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#EA580C"
         strokeWidth="1.7"
         strokeLinecap="round"
       />
       <path
         d="M34 32 C34 27, 66 27, 66 32 C68 42, 67 54, 60 61"
         fill="none"
-        stroke="#3F160A"
+        stroke="#B91C1C"
         strokeWidth="3.1"
         strokeLinecap="round"
       />
       <path
         d="M34 32 C32 42, 33 54, 40 61"
         fill="none"
-        stroke="#3F160A"
+        stroke="#B91C1C"
         strokeWidth="3.1"
         strokeLinecap="round"
       />
       <path
         d="M46 34 C46 40, 54 40, 54 34"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#D97706"
         strokeWidth="2.2"
         strokeLinecap="round"
       />
-      <line x1="50" y1="33" x2="50" y2="41.5" stroke="#3F160A" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="50" cy="44" r="1.5" fill="#1C1917" />
+      <line x1="50" y1="33" x2="50" y2="41.5" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="50" cy="44" r="1.5" fill="#B91C1C" />
       <path d="M38 45 Q42.5 42.5 46 45" fill="none" stroke="#1C1917" strokeWidth="2.1" strokeLinecap="round" />
       <circle cx="42.5" cy="47.5" r="1.6" fill="#1C1917" />
       <path d="M54 45 Q57.5 42.5 62 45" fill="none" stroke="#1C1917" strokeWidth="2.1" strokeLinecap="round" />
       <circle cx="57.5" cy="47.5" r="1.6" fill="#1C1917" />
-      <path d="M40 59 L36 65" fill="none" stroke="#5C1D0C" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M60 59 Q64 64 67 66" fill="none" stroke="#5C1D0C" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M40 59 L36 65" fill="none" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M60 59 Q64 64 67 66" fill="none" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" />
       <path
         d="M45 50 C43 60, 44 74, 52 80 C61 86, 72 82, 71 73 C70 67, 62 67, 61 73 C60 76, 63 78, 65 76"
         fill="none"
-        stroke="#3F160A"
+        stroke="#B91C1C"
         strokeWidth="4.3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -169,18 +173,18 @@ function GaneshaEmblem() {
       <path
         d="M55 50 C54 58, 54 66, 58 70"
         fill="none"
-        stroke="#3F160A"
+        stroke="#B91C1C"
         strokeWidth="2.7"
         strokeLinecap="round"
       />
       <path
         d="M32 88 Q50 93 68 88"
         fill="none"
-        stroke="#5C1D0C"
+        stroke="#EA580C"
         strokeWidth="2.3"
         strokeLinecap="round"
       />
-      <circle cx="50" cy="92.5" r="2.1" fill="#3F160A" />
+      <circle cx="50" cy="92.5" r="2.1" fill="#D97706" />
     </svg>
   );
 }
@@ -196,7 +200,7 @@ function SwastikEmblem() {
       aria-label="Swastik"
       className="w-[52px] h-[52px] select-none shrink-0"
     >
-      <g fill="none" stroke="#3F160A" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="none" stroke="#B91C1C" strokeWidth="8.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M50 50 V18 H82" />
         <path d="M50 50 H82 V82" />
         <path d="M50 50 V82 H18" />
@@ -206,10 +210,10 @@ function SwastikEmblem() {
         <path d="M18 82 L12 76" strokeWidth="5.5" />
         <path d="M18 18 L24 12" strokeWidth="5.5" />
       </g>
-      <circle cx="34" cy="34" r="5" fill="#1C1917" />
-      <circle cx="66" cy="34" r="5" fill="#1C1917" />
-      <circle cx="66" cy="66" r="5" fill="#1C1917" />
-      <circle cx="34" cy="66" r="5" fill="#1C1917" />
+      <circle cx="34" cy="34" r="5" fill="#EA580C" />
+      <circle cx="66" cy="34" r="5" fill="#EA580C" />
+      <circle cx="66" cy="66" r="5" fill="#EA580C" />
+      <circle cx="34" cy="66" r="5" fill="#EA580C" />
     </svg>
   );
 }
@@ -219,6 +223,7 @@ export function JanmaPatrikaSheet({
   lang,
   useOdiaDigits,
   showHouseNumbers,
+  colorMode = 'color',
   chartEditable = true,
   activeBoxIndex,
   editingCenter,
@@ -264,12 +269,12 @@ export function JanmaPatrikaSheet({
   // Manually filled data -> Larger Clean Regular Sans (italic on English) in pure black (#000000)
   const prefilledLabelCls =
     lang === 'or'
-      ? 'text-[15px] font-bold text-[#3F160A] leading-[1.38] font-display-odia'
-      : 'text-[13.5px] font-bold text-[#3F160A] leading-[1.35] font-display-odia';
+      ? 'text-[14.5px] font-bold text-[#991B1B] leading-[1.36] font-display-odia'
+      : 'text-[13px] font-bold text-[#991B1B] leading-[1.34] font-display-odia';
   const manualValueCls =
     lang === 'en'
-      ? 'text-[15.5px] font-normal italic text-[#000000] leading-[1.38] font-sans break-words'
-      : 'text-[16px] font-normal text-[#000000] leading-[1.42] font-sans break-words';
+      ? 'text-[15px] font-normal italic text-[#1C1917] leading-[1.38] font-sans break-words'
+      : 'text-[15.5px] font-normal text-[#1C1917] leading-[1.4] font-sans break-words';
 
   const todayIso = new Date().toISOString().slice(0, 10);
 
@@ -277,12 +282,16 @@ export function JanmaPatrikaSheet({
     <div
       id="patrika-sheet"
       ref={sheetRef}
-      className="patrika-sheet-frame relative w-[794px] min-h-[1123px] h-auto max-w-none bg-[#FCFAF7] text-black shadow-sm p-3 flex flex-col box-border"
+      className={`patrika-sheet-frame relative w-[794px] min-h-[1123px] h-auto max-w-none text-black shadow-sm p-2.5 flex flex-col box-border ${
+        colorMode === 'bw'
+          ? 'patrika-bw bg-white'
+          : 'patrika-color-surface bg-[#FFFBEB]'
+      }`}
     >
-      {/* Outer High-Contrast Archival Border */}
-      <div className="relative flex-1 border-[2.5px] border-[#3F160A] p-1.5 flex flex-col">
-        {/* Inner Crisp Hairline Border */}
-        <div className="relative flex-1 border-[1.2px] border-[#3F160A]/85 px-5 py-3.5 flex flex-col gap-3.5">
+      {/* Outer High-Contrast Red Archival Border */}
+      <div className="relative flex-1 border-[2.5px] border-[#B91C1C] p-1.5 flex flex-col">
+        {/* Inner Crisp Orange Hairline Border */}
+        <div className="relative flex-1 border-[1.5px] border-[#EA580C] px-5 py-3 flex flex-col gap-3">
           {/* Four Corner Ornaments */}
           <CornerOrnament className="absolute top-1 left-1" />
           <CornerOrnament className="absolute top-1 right-1 scale-x-[-1]" />
@@ -290,25 +299,25 @@ export function JanmaPatrikaSheet({
           <CornerOrnament className="absolute bottom-1 right-1 scale-[-1]" />
 
           {/* Header Band — Ganesha | Invocation & Title | Swastik */}
-          <header className="shrink-0 grid grid-cols-[68px_1fr_68px] items-center gap-2 pt-0.5 pb-2 px-1 border-b-[1.5px] border-[#3F160A]/75">
+          <header className="shrink-0 grid grid-cols-[66px_1fr_66px] items-center gap-2 pt-0.5 pb-2 px-1 border-b-[1.8px] border-[#EA580C]">
             <div className="flex items-center justify-center">
               <GaneshaEmblem />
             </div>
 
             <div className="text-center min-w-0 px-1">
-              <p className="text-[17.5px] font-bold text-[#3F160A] tracking-wide font-display-odia whitespace-nowrap">
+              <p className="text-[17px] font-bold text-[#B91C1C] tracking-wide font-display-odia whitespace-nowrap">
                 {L.invocation}
               </p>
-              <p className="mt-0.5 text-[12.5px] font-semibold text-[#1C1917] leading-snug font-display-odia">
+              <p className="mt-0.5 text-[12px] font-semibold text-[#C2410C] leading-snug font-display-odia">
                 {L.invocationPrayer}
               </p>
-              <h1 className="mt-0.5 text-[32px] leading-tight font-bold text-[#29150E] font-display-odia whitespace-nowrap">
+              <h1 className="mt-0.5 text-[30px] leading-tight font-bold text-[#991B1B] font-display-odia whitespace-nowrap">
                 {L.docTitle}
               </h1>
               <div className="mt-1 flex items-center justify-center gap-2">
-                <span className="h-[1.2px] w-16 bg-[#3F160A]/80" />
-                <span className="w-1.5 h-1.5 rotate-45 bg-[#1C1917]" />
-                <span className="h-[1.2px] w-16 bg-[#3F160A]/80" />
+                <span className="h-[1.5px] w-16 bg-[#EA580C]" />
+                <span className="w-2 h-2 rotate-45 bg-[#D97706]" />
+                <span className="h-[1.5px] w-16 bg-[#EA580C]" />
               </div>
             </div>
 
@@ -317,19 +326,19 @@ export function JanmaPatrikaSheet({
             </div>
           </header>
 
-          {/* SECTION 1: Enlarged Birth & Child Details in TWO High-Contrast Columns (No horizontal lines) */}
-          <section className="shrink-0 border-[1.5px] border-[#3F160A]/80 bg-white px-4 py-3.5">
+          {/* SECTION 1: Birth & Child Details in TWO High-Contrast Columns */}
+          <section className="shrink-0 border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 px-4 py-3">
             <div className="grid grid-cols-2 gap-x-5">
               {[
-                { rows: leftColumnRows, cls: 'pr-3 border-r border-[#3F160A]/50' },
+                { rows: leftColumnRows, cls: 'pr-3 border-r border-[#D97706]/65' },
                 { rows: rightColumnRows, cls: 'pl-1' },
               ].map((col, colIdx) => (
                 <div
                   key={colIdx}
-                  className={`flex flex-col justify-between gap-2.5 ${col.cls}`}
+                  className={`flex flex-col justify-between gap-2 ${col.cls}`}
                 >
                   {col.rows.map((row) => {
-                    // For long Odia labels (e.g. ଶିଶୁର ଶୁଭାନାମ (ଆଦ୍ୟାକ୍ଷର) :, ଜନ୍ମ ସମୟରେ ମହାଦଶା :), keep label + colon on one line
+                    // For long Odia labels (e.g. ଶିଶୁର ଶୁଭନାମ (ଆଦ୍ୟାକ୍ଷର) :, ଜନ୍ମ ସମୟରେ ମହାଦଶା :), keep label + colon on one line
                     const singleLineOdia = lang === 'or' && row.label.length >= 16;
                     return (
                       <div
@@ -515,55 +524,55 @@ export function JanmaPatrikaSheet({
             )}
           </section>
 
-          {/* SECTION 3 (BOTTOM): First ଶିଶୁ ରିଷ୍ଟ, then ପ୍ରତିକାର below — strictly auto-sized to text content, crisp B&W contrast */}
-          <section className="shrink-0 flex flex-col gap-3">
+          {/* SECTION 3 (BOTTOM): First ଶିଶୁ ରିଷ୍ଟ, then ପ୍ରତିକାର below — strictly auto-sized to text content */}
+          <section className="shrink-0 flex flex-col gap-2.5">
             {/* Box 1: ଶିଶୁ ରିଷ୍ଟ */}
-            <div className="border-[1.5px] border-[#3F160A]/85 bg-white flex flex-col h-auto">
-              <div className="px-4 py-1.5 border-b border-[#3F160A]/55 bg-[#F1EFEA] flex items-center justify-between gap-3 shrink-0">
-                <h2 className="text-[17.5px] font-bold text-[#29150E] font-display-odia whitespace-nowrap shrink-0 leading-[1.45]">
+            <div className="border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 flex flex-col h-auto">
+              <div className="px-4 py-1.5 border-b border-[#EA580C]/75 bg-[#FEF3C7] flex items-center justify-between gap-3 shrink-0">
+                <h2 className="text-[16.5px] font-bold text-[#991B1B] font-display-odia whitespace-nowrap shrink-0 leading-[1.4]">
                   {L.fieldShishuRishta}
                 </h2>
-                <span className="w-1.5 h-1.5 rotate-45 bg-[#1C1917] shrink-0" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#EA580C] shrink-0" />
               </div>
               <div
-                className={`px-4 py-2.5 min-h-[46px] h-auto whitespace-pre-wrap break-words leading-[1.65] ${manualValueCls}`}
+                className={`px-4 py-2 min-h-[42px] h-auto whitespace-pre-wrap break-words leading-[1.55] ${manualValueCls}`}
               >
                 {profile.shishuRishta.trim() ? profile.shishuRishta : ''}
               </div>
             </div>
 
             {/* Box 2: ପ୍ରତିକାର */}
-            <div className="border-[1.5px] border-[#3F160A]/85 bg-white flex flex-col h-auto">
-              <div className="px-4 py-1.5 border-b border-[#3F160A]/55 bg-[#F1EFEA] flex items-center justify-between gap-3 shrink-0">
-                <h2 className="text-[17.5px] font-bold text-[#29150E] font-display-odia whitespace-nowrap shrink-0 leading-[1.45]">
+            <div className="border-[1.5px] border-[#EA580C] bg-[#FFFDF5]/95 flex flex-col h-auto">
+              <div className="px-4 py-1.5 border-b border-[#EA580C]/75 bg-[#FEF3C7] flex items-center justify-between gap-3 shrink-0">
+                <h2 className="text-[16.5px] font-bold text-[#991B1B] font-display-odia whitespace-nowrap shrink-0 leading-[1.4]">
                   {L.fieldRemedies}
                 </h2>
-                <span className="w-1.5 h-1.5 rotate-45 bg-[#1C1917] shrink-0" />
+                <span className="w-1.5 h-1.5 rotate-45 bg-[#EA580C] shrink-0" />
               </div>
               <div
-                className={`px-4 py-2.5 min-h-[46px] h-auto whitespace-pre-wrap break-words leading-[1.65] ${manualValueCls}`}
+                className={`px-4 py-2 min-h-[42px] h-auto whitespace-pre-wrap break-words leading-[1.55] ${manualValueCls}`}
               >
                 {profile.remedies.trim() ? profile.remedies : ''}
               </div>
             </div>
           </section>
 
-          {/* Footer — Crisp high-contrast B&W readable labels, distinct sans font for manual Ganaka name */}
-          <footer className="mt-auto shrink-0 pt-2 border-t-[1.5px] border-[#3F160A]/65 flex items-end justify-between gap-4 text-[13.5px] text-black">
-            <span className="font-display-odia font-bold text-[#29150E] whitespace-nowrap shrink-0">
+          {/* Footer — Warm red/orange/yellow labels with high-contrast ink */}
+          <footer className="mt-auto shrink-0 pt-2 border-t-[1.5px] border-[#EA580C] flex items-end justify-between gap-4 text-[13px] text-black">
+            <span className="font-display-odia font-bold text-[#991B1B] whitespace-nowrap shrink-0">
               {L.footerLeft}
             </span>
             <div className="text-right leading-snug shrink-0">
-              <div className="text-[14.5px] mb-1 flex items-baseline justify-end gap-2">
-                <span className="font-bold text-[#29150E] font-display-odia whitespace-nowrap shrink-0">
+              <div className="text-[14px] mb-1 flex items-baseline justify-end gap-2">
+                <span className="font-bold text-[#991B1B] font-display-odia whitespace-nowrap shrink-0">
                   {L.footerGanaka}&nbsp;:
                 </span>
                 {profile.ganakaName.trim() ? (
                   <span
                     className={
                       lang === 'en'
-                        ? 'font-sans font-normal italic text-[#000000] text-[15.5px]'
-                        : 'font-sans font-normal text-[#000000] text-[15.5px]'
+                        ? 'font-sans font-normal italic text-[#1C1917] text-[15px]'
+                        : 'font-sans font-normal text-[#1C1917] text-[15px]'
                     }
                   >
                     {profile.ganakaName.trim()}
@@ -572,8 +581,8 @@ export function JanmaPatrikaSheet({
                   <span aria-hidden="true" className="inline-block min-w-[110px]" />
                 )}
               </div>
-              <div className="tabular-nums font-sans text-[13.5px] text-[#000000] whitespace-nowrap">
-                <span className="font-display-odia font-bold text-[#29150E]">
+              <div className="tabular-nums font-sans text-[13px] text-[#1C1917] whitespace-nowrap">
+                <span className="font-display-odia font-bold text-[#991B1B]">
                   {L.footerRight}&nbsp;:
                 </span>{' '}
                 {d(todayIso)}

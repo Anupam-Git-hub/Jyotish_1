@@ -422,25 +422,25 @@ export function ManualLagnaChart({
                 onBoxClick ? 'cursor-pointer group focus:outline-none' : undefined
               }
             >
-              {/* Chamber fill: light neutral tint for Lagna so black text prints crisp on B&W */}
+              {/* Chamber fill: soft turmeric yellow tint for Lagna (crisp light gray in B&W) */}
               <polygon
                 points={ch.points}
                 fill={
                   isActive
-                    ? '#FFEDD5'
+                    ? '#FED7AA'
                     : isLagna
-                      ? '#F1EFEA'
+                      ? '#FEF3C7'
                       : 'transparent'
                 }
-                className={
+                className={`${isLagna ? 'lagna-chart-highlight ' : ''}${
                   onBoxClick
-                    ? 'transition-colors duration-150 group-hover:fill-[#FFF7ED]'
-                    : undefined
-                }
+                    ? 'transition-colors duration-150 group-hover:fill-[#FFEDD5]'
+                    : ''
+                }`}
               />
 
               <g clipPath={`url(#manual-chamber-clip-${ch.rashiIndex})`}>
-                {/* Prefilled Rashi label (bold serif, high-contrast dark ink) */}
+                {/* Prefilled Rashi label (bold serif, deep red in color mode) */}
                 <text
                   x={labelX}
                   y={ch.labelY}
@@ -448,7 +448,8 @@ export function ManualLagnaChart({
                   dominantBaseline="central"
                   fontSize={ch.kind === 'rect' ? 24 : 22}
                   fontWeight="700"
-                  fill="#1C1917"
+                  fill="#991B1B"
+                  className="lagna-chart-label"
                   style={{
                     fontFamily:
                       "'Noto Serif Oriya', 'Noto Sans Oriya', Georgia, serif",
@@ -466,7 +467,8 @@ export function ManualLagnaChart({
                     dominantBaseline="central"
                     fontSize={ch.kind === 'rect' ? 19.5 : 18.5}
                     fontWeight="700"
-                    fill="#1E293B"
+                    fill="#C2410C"
+                    className="lagna-chart-accent"
                     style={{
                       fontFamily:
                         "'Noto Sans Oriya', 'Plus Jakarta Sans', system-ui, sans-serif",
@@ -493,7 +495,8 @@ export function ManualLagnaChart({
                           : 16
                     }
                     fontWeight="700"
-                    fill="#000000"
+                    fill="#B91C1C"
+                    className="lagna-chart-asc"
                     style={{
                       fontFamily:
                         "'Noto Serif Oriya', 'Noto Sans Oriya', Georgia, serif",
@@ -503,7 +506,7 @@ export function ManualLagnaChart({
                   </text>
                 )}
 
-                {/* Manually filled planets / custom text (distinct clean sans pure black ink, NO degree, NO retro) */}
+                {/* Manually filled planets / custom text (distinct clean sans dark ink for sharp legibility) */}
                 {lines.map((line, lineIdx) => {
                   const yPos =
                     anchor.y + (lineIdx - (lines.length - 1) / 2) * lineHeight;
@@ -517,7 +520,8 @@ export function ManualLagnaChart({
                       fontSize={fontSize}
                       fontWeight="600"
                       fontStyle={lang === 'en' ? 'italic' : 'normal'}
-                      fill="#000000"
+                      fill="#1C1917"
+                      className="lagna-chart-planet"
                       style={{
                         fontFamily:
                           "'Noto Sans Oriya', 'Plus Jakarta Sans', system-ui, sans-serif",
@@ -532,17 +536,17 @@ export function ManualLagnaChart({
           );
         })}
 
-        {/* Open-frame horizontal & vertical dividing lines (high-contrast for B&W print) */}
-        <line x1={B1} y1="0" x2={B1} y2="600" stroke="#1C1917" strokeWidth="2.9" />
-        <line x1={B2} y1="0" x2={B2} y2="600" stroke="#1C1917" strokeWidth="2.9" />
-        <line x1="0" y1={B1} x2="600" y2={B1} stroke="#1C1917" strokeWidth="2.9" />
-        <line x1="0" y1={B2} x2="600" y2={B2} stroke="#1C1917" strokeWidth="2.9" />
+        {/* Open-frame horizontal & vertical dividing lines (deep saffron-red in color, black in B&W) */}
+        <line className="lagna-chart-stroke" x1={B1} y1="0" x2={B1} y2="600" stroke="#B91C1C" strokeWidth="2.9" />
+        <line className="lagna-chart-stroke" x1={B2} y1="0" x2={B2} y2="600" stroke="#B91C1C" strokeWidth="2.9" />
+        <line className="lagna-chart-stroke" x1="0" y1={B1} x2="600" y2={B1} stroke="#B91C1C" strokeWidth="2.9" />
+        <line className="lagna-chart-stroke" x1="0" y1={B2} x2="600" y2={B2} stroke="#B91C1C" strokeWidth="2.9" />
 
-        {/* Oblique corner diagonals */}
-        <line x1="0" y1="0" x2={B1} y2={B1} stroke="#1C1917" strokeWidth="2.9" />
-        <line x1="600" y1="0" x2={B2} y2={B1} stroke="#1C1917" strokeWidth="2.9" />
-        <line x1="0" y1="600" x2={B1} y2={B2} stroke="#1C1917" strokeWidth="2.9" />
-        <line x1="600" y1="600" x2={B2} y2={B2} stroke="#1C1917" strokeWidth="2.9" />
+        {/* Oblique corner diagonals (warm orange accent in color, black in B&W) */}
+        <line className="lagna-chart-diag" x1="0" y1="0" x2={B1} y2={B1} stroke="#EA580C" strokeWidth="2.8" />
+        <line className="lagna-chart-diag" x1="600" y1="0" x2={B2} y2={B1} stroke="#EA580C" strokeWidth="2.8" />
+        <line className="lagna-chart-diag" x1="0" y1="600" x2={B1} y2={B2} stroke="#EA580C" strokeWidth="2.8" />
+        <line className="lagna-chart-diag" x1="600" y1="600" x2={B2} y2={B2} stroke="#EA580C" strokeWidth="2.8" />
 
         {/* Optional clickable center box */}
         <rect
@@ -552,7 +556,7 @@ export function ManualLagnaChart({
           height={B2 - B1}
           fill="transparent"
           onClick={onCenterClick}
-          className={onCenterClick ? 'cursor-pointer hover:fill-[#FFF7ED]/70' : undefined}
+          className={onCenterClick ? 'cursor-pointer hover:fill-[#FEF3C7]/70' : undefined}
         />
 
         {/* Manually filled center text (optional, e.g. Nakshatra/Rashi index) */}

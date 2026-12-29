@@ -34,6 +34,21 @@
   td {
     line-height: 1.45;
   }
+
+  /* Android Chrome / mobile touch responsiveness */
+  button,
+  input,
+  select,
+  textarea,
+  a {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(234, 88, 12, 0.14);
+  }
+}
+
+.touch-scroll-x {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .font-display-odia {
@@ -55,15 +70,15 @@ input[type="range"].calibration-slider {
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: #CBD5E1;
+  background: #FED7AA;
   outline: none;
 }
 
 input[type="range"].calibration-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   background: #C2410C;
   border: 2px solid #FFFFFF;
@@ -72,8 +87,8 @@ input[type="range"].calibration-slider::-webkit-slider-thumb {
 }
 
 input[type="range"].calibration-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   background: #C2410C;
   border: 2px solid #FFFFFF;
@@ -114,6 +129,10 @@ input[type="range"].calibration-slider::-moz-range-thumb {
     display: none !important;
   }
 
+  .print-only {
+    display: inline !important;
+  }
+
   .patrika-print-root {
     display: block !important;
     padding: 0 !important;
@@ -142,17 +161,692 @@ input[type="range"].calibration-slider::-moz-range-thumb {
     margin-left: 0 !important;
   }
 
-  .patrika-sheet-frame {
-    background: #ffffff !important;
+  .patrika-sheet-frame,
+  .jataka-sheet {
     box-shadow: none !important;
     border-radius: 0 !important;
     width: 202mm !important;
     max-width: 202mm !important;
     min-height: 287mm !important;
-    height: auto !important;
-    max-height: none !important;
-    aspect-ratio: auto !important;
+    max-height: 289mm !important;
     margin: 0 auto !important;
-    overflow: visible !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .jataka-sheet {
+    border: none !important;
+    padding: 4px !important;
+  }
+
+  .jataka-frame-inner {
+    padding: 10px 14px 12px !important;
+  }
+
+  .jataka-autosize-input,
+  .jataka-dasha-row input,
+  .jataka-ganaka-input,
+  table.jataka-gochara td input {
+    background: transparent !important;
   }
 }
+
+.print-only {
+  display: none;
+}
+
+/* Warm auspicious orange / red / yellow parchment surface for Color mode (Janma Patrika + Jataka) */
+.patrika-color-surface {
+  background-color: #fffbeb !important;
+  background-image:
+    radial-gradient(circle at 16% 12%, rgba(254, 243, 199, 0.85), transparent 56%),
+    radial-gradient(circle at 86% 88%, rgba(255, 237, 213, 0.78), transparent 56%),
+    radial-gradient(circle at 50% 50%, rgba(254, 249, 195, 0.35), transparent 72%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(234, 88, 12, 0.018) 0px,
+      rgba(234, 88, 12, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+}
+
+/* Crisp Black & White mode for Janma Patrika */
+.patrika-sheet-frame.patrika-bw {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #000000 !important;
+}
+
+.patrika-sheet-frame.patrika-bw :not(.no-print) {
+  border-color: #1c1917 !important;
+}
+
+.patrika-sheet-frame.patrika-bw .text-\[\#B91C1C\],
+.patrika-sheet-frame.patrika-bw .text-\[\#991B1B\],
+.patrika-sheet-frame.patrika-bw .text-\[\#EA580C\],
+.patrika-sheet-frame.patrika-bw .text-\[\#C2410C\],
+.patrika-sheet-frame.patrika-bw .text-\[\#D97706\],
+.patrika-sheet-frame.patrika-bw .text-\[\#3F160A\],
+.patrika-sheet-frame.patrika-bw .text-\[\#29150E\],
+.patrika-sheet-frame.patrika-bw .text-\[\#7C2D12\],
+.patrika-sheet-frame.patrika-bw .text-\[\#1C1917\] {
+  color: #000000 !important;
+}
+
+.patrika-sheet-frame.patrika-bw .bg-\[\#FEF3C7\],
+.patrika-sheet-frame.patrika-bw .bg-\[\#F1EFEA\] {
+  background-color: #f3f4f6 !important;
+}
+
+.patrika-sheet-frame.patrika-bw .bg-\[\#FFFDF5\]\/95,
+.patrika-sheet-frame.patrika-bw .bg-\[\#FFFBEB\] {
+  background-color: #ffffff !important;
+}
+
+.patrika-sheet-frame.patrika-bw .bg-\[\#EA580C\],
+.patrika-sheet-frame.patrika-bw .bg-\[\#D97706\],
+.patrika-sheet-frame.patrika-bw .bg-\[\#B91C1C\],
+.patrika-sheet-frame.patrika-bw .bg-\[\#3F160A\]\/80 {
+  background-color: #1c1917 !important;
+}
+
+.patrika-sheet-frame.patrika-bw .lagna-chart-highlight {
+  fill: #f3f4f6 !important;
+}
+
+.patrika-sheet-frame.patrika-bw .lagna-chart-label,
+.patrika-sheet-frame.patrika-bw .lagna-chart-accent,
+.patrika-sheet-frame.patrika-bw .lagna-chart-asc,
+.patrika-sheet-frame.patrika-bw .lagna-chart-planet,
+.patrika-sheet-frame.patrika-bw .patrika-rashi-fill,
+.patrika-sheet-frame.patrika-bw .patrika-rashi-dot,
+.patrika-sheet-frame.patrika-bw .patrika-rashi-label,
+.patrika-sheet-frame.patrika-bw .patrika-svg-fill {
+  fill: #1c1917 !important;
+}
+
+.patrika-sheet-frame.patrika-bw .lagna-chart-stroke,
+.patrika-sheet-frame.patrika-bw .lagna-chart-diag,
+.patrika-sheet-frame.patrika-bw .patrika-rashi-stroke {
+  stroke: #1c1917 !important;
+}
+
+.patrika-sheet-frame.patrika-bw svg [fill="#B91C1C"],
+.patrika-sheet-frame.patrika-bw svg [fill="#991B1B"],
+.patrika-sheet-frame.patrika-bw svg [fill="#EA580C"],
+.patrika-sheet-frame.patrika-bw svg [fill="#C2410C"],
+.patrika-sheet-frame.patrika-bw svg [fill="#D97706"],
+.patrika-sheet-frame.patrika-bw svg [fill="#3F160A"],
+.patrika-sheet-frame.patrika-bw svg [fill="#5C1D0C"] {
+  fill: #1c1917 !important;
+}
+
+.patrika-sheet-frame.patrika-bw svg [stroke="#B91C1C"],
+.patrika-sheet-frame.patrika-bw svg [stroke="#991B1B"],
+.patrika-sheet-frame.patrika-bw svg [stroke="#EA580C"],
+.patrika-sheet-frame.patrika-bw svg [stroke="#C2410C"],
+.patrika-sheet-frame.patrika-bw svg [stroke="#D97706"],
+.patrika-sheet-frame.patrika-bw svg [stroke="#3F160A"],
+.patrika-sheet-frame.patrika-bw svg [stroke="#5C1D0C"] {
+  stroke: #1c1917 !important;
+}
+
+/* ============================================================
+   Jataka Single-A4 Editable Sheet — Orange, Red & Yellow Theme
+   ============================================================ */
+.jataka-sheet {
+  width: 794px;
+  max-width: 794px;
+  min-height: 1123px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  background: #fffbeb;
+  color: #1c1917;
+  padding: 10px;
+  position: relative;
+  border-radius: 2px;
+  box-shadow: 0 4px 20px rgba(185, 28, 28, 0.1);
+  font-size: 12px;
+  line-height: 1.38;
+}
+
+.jataka-frame-outer {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  border: 2.5px solid #b91c1c;
+  padding: 5px;
+}
+
+.jataka-frame-inner {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1.5px solid #ea580c;
+  padding: 12px 16px 14px;
+}
+
+.jataka-corner-ornament {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+}
+
+.jataka-header-top {
+  display: grid;
+  grid-template-columns: 58px 1fr auto 1fr 64px;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1.5px solid #ea580c;
+  padding-bottom: 7px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.jataka-invocation {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #c2410c;
+  line-height: 1.38;
+}
+
+.jataka-swastik-center {
+  text-align: center;
+  font-size: 20px;
+  color: #b91c1c;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.jataka-title-crest {
+  display: inline-block;
+  padding: 1.5px 12px;
+  background: #fef3c7;
+  border: 1.2px solid #b91c1c;
+  color: #991b1b;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.28;
+}
+
+.jataka-form-paragraph {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 5px;
+  text-align: left;
+  line-height: 1.38;
+}
+
+.jataka-footer-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.jataka-row {
+  display: flex;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 5px;
+  flex-wrap: wrap;
+}
+
+.jataka-field-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jataka-lbl {
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 11.8px;
+  color: #991b1b;
+  flex-shrink: 0;
+}
+
+/* Automatic text-width sizer using overlaid CSS grid mirror */
+.jataka-autosize {
+  display: inline-grid;
+  align-items: baseline;
+  min-width: 24px;
+  max-width: 100%;
+}
+
+.jataka-autosize-mirror {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  white-space: pre;
+  font-family: var(--font-sans);
+  font-size: 11.8px;
+  font-weight: 400;
+  padding: 1px 4px;
+  line-height: 1.36;
+  pointer-events: none;
+  min-width: 24px;
+}
+
+.jataka-autosize-input,
+.jataka-autosize-val {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  border-bottom: 1.3px dotted rgba(185, 28, 28, 0.72);
+  background: rgba(254, 243, 199, 0.55);
+  font-family: var(--font-sans);
+  font-size: 11.8px;
+  font-weight: 400;
+  color: #1c1917;
+  padding: 1px 4px;
+  line-height: 1.36;
+  border-radius: 2px 2px 0 0;
+  outline: none;
+}
+
+.jataka-autosize-input:focus {
+  background: #fef3c7;
+  border-bottom-style: solid;
+  border-bottom-color: #b91c1c;
+}
+
+.jataka-charts-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 8px 0 6px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.jataka-popover {
+  background: #fffdf5;
+  border: 1.5px solid #ea580c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 4px auto 8px;
+  box-shadow: 0 4px 14px rgba(185, 28, 28, 0.12);
+}
+
+.jataka-dasha-section {
+  border-top: 1.5px solid #ea580c;
+  border-bottom: 1.5px solid #ea580c;
+  padding: 8px 0;
+  margin: 6px 0 8px;
+  display: grid;
+  grid-template-columns: minmax(300px, 378px) 1fr;
+  gap: 14px;
+  align-items: stretch;
+  flex: 1 1 auto;
+}
+
+.jataka-gochara-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+table.jataka-gochara {
+  width: 100%;
+  height: 100%;
+  flex: 1 1 auto;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12px;
+  background: rgba(255, 253, 245, 0.94);
+}
+
+table.jataka-gochara th,
+table.jataka-gochara td {
+  border: 1px solid #ea580c;
+  padding: 1.5px;
+  text-align: center;
+}
+
+table.jataka-gochara thead th {
+  height: 30px;
+  background: #fef3c7;
+  color: #991b1b;
+  font-family: var(--font-serif-odia);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 3px 4px;
+}
+
+table.jataka-gochara tbody td {
+  height: 44px;
+  min-height: 40px;
+}
+
+table.jataka-gochara .jataka-gochara-split {
+  border-right: 1.8px solid #b91c1c;
+}
+
+table.jataka-gochara td input {
+  width: 100%;
+  height: 100%;
+  min-height: 38px;
+  border: none;
+  background: rgba(255, 251, 235, 0.72);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  text-align: center;
+  color: #1c1917;
+  outline: none;
+}
+
+table.jataka-gochara td input:focus {
+  background: #fef3c7;
+}
+
+.jataka-dasha-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+}
+
+.jataka-dasha-heading {
+  font-size: 12px;
+  font-weight: 700;
+  color: #991b1b;
+  background: #fef3c7;
+  border: 1px solid #ea580c;
+  text-align: center;
+  padding: 2.5px 6px;
+  line-height: 1.35;
+  flex-shrink: 0;
+}
+
+.jataka-dasha-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  flex: 1 1 auto;
+}
+
+.jataka-dasha-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  border-bottom: 1px dashed rgba(217, 119, 6, 0.5);
+  padding-bottom: 2.5px;
+}
+
+.jataka-dasha-block:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.jataka-dasha-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jataka-dasha-lbl {
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: 11px;
+  color: #991b1b;
+  flex-shrink: 0;
+  line-height: 1.3;
+}
+
+.jataka-dasha-autosize {
+  min-width: 60px;
+  max-width: 100%;
+}
+
+.jataka-dasha-row .jataka-autosize-mirror {
+  min-width: 60px;
+  font-size: 11px;
+  padding: 0.5px 4px;
+  line-height: 1.3;
+}
+
+.jataka-dasha-row input,
+.jataka-dasha-span {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  border-bottom: 1.2px dotted rgba(185, 28, 28, 0.72);
+  background: rgba(254, 243, 199, 0.5);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  padding: 0.5px 4px;
+  line-height: 1.3;
+  border-radius: 2px 2px 0 0;
+  color: #1c1917;
+  outline: none;
+}
+
+.jataka-dasha-row input:focus {
+  background: #fef3c7;
+  border-bottom-style: solid;
+  border-bottom-color: #b91c1c;
+}
+
+.jataka-sign-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 4px;
+}
+
+.jataka-ganaka {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.jataka-ganaka-role {
+  font-size: 12px;
+  font-weight: 700;
+  color: #991b1b;
+  margin-bottom: 1px;
+}
+
+.jataka-ganaka-autosize {
+  min-width: 132px;
+}
+
+.jataka-ganaka-autosize .jataka-autosize-mirror {
+  font-family: var(--font-serif-odia);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 1.5px 5px;
+  min-width: 132px;
+}
+
+.jataka-ganaka-input,
+.jataka-ganaka-val {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+  border: none;
+  border-bottom: 1.4px dotted rgba(185, 28, 28, 0.78);
+  background: rgba(254, 243, 199, 0.52);
+  font-family: var(--font-serif-odia);
+  font-size: 14px;
+  font-weight: 700;
+  color: #991b1b;
+  padding: 1.5px 5px;
+  border-radius: 2px 2px 0 0;
+  outline: none;
+}
+
+.jataka-ganaka-input:focus {
+  background: #fef3c7;
+  border-bottom-style: solid;
+  border-bottom-color: #b91c1c;
+}
+
+.jataka-ganaka-input::placeholder {
+  font-weight: 400;
+  font-size: 11px;
+  color: #78716c;
+}
+
+/* Monochrome mode for Jataka (Screen B&W, Preview, PDF/JPG export, and Print) */
+.jataka-sheet.jataka-bw {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  border: 1px solid #e5e7eb !important;
+  color: #000000 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-frame-outer,
+.jataka-sheet.jataka-bw .jataka-frame-inner,
+.jataka-sheet.jataka-bw .jataka-header-top,
+.jataka-sheet.jataka-bw .jataka-dasha-section,
+.jataka-sheet.jataka-bw .jataka-title-crest,
+.jataka-sheet.jataka-bw .jataka-dasha-heading {
+  border-color: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-title-crest,
+.jataka-sheet.jataka-bw .jataka-dasha-heading {
+  background: #f3f4f6 !important;
+  color: #000000 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-orn-primary,
+.jataka-sheet.jataka-bw .jataka-orn-secondary,
+.jataka-sheet.jataka-bw .jataka-orn-diamond,
+.jataka-sheet.jataka-bw .jataka-svg-primary-fill,
+.jataka-sheet.jataka-bw .jataka-svg-accent-fill,
+.jataka-sheet.jataka-bw .jataka-svg-ink-fill,
+.jataka-sheet.jataka-bw .lagna-chart-label,
+.jataka-sheet.jataka-bw .lagna-chart-accent,
+.jataka-sheet.jataka-bw .lagna-chart-asc,
+.jataka-sheet.jataka-bw .lagna-chart-planet,
+.jataka-sheet.jataka-bw .jataka-lattice-fill,
+.jataka-sheet.jataka-bw .jataka-lattice-label {
+  fill: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw .lagna-chart-highlight {
+  fill: #f3f4f6 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-svg-primary-stroke,
+.jataka-sheet.jataka-bw .jataka-svg-accent-stroke,
+.jataka-sheet.jataka-bw .jataka-svg-ink-stroke,
+.jataka-sheet.jataka-bw .lagna-chart-stroke,
+.jataka-sheet.jataka-bw .lagna-chart-diag,
+.jataka-sheet.jataka-bw .jataka-lattice-stroke {
+  stroke: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-invocation,
+.jataka-sheet.jataka-bw .jataka-swastik-center,
+.jataka-sheet.jataka-bw .jataka-lbl,
+.jataka-sheet.jataka-bw .jataka-ganaka-role,
+.jataka-sheet.jataka-bw .jataka-ganaka-input,
+.jataka-sheet.jataka-bw .jataka-ganaka-val,
+.jataka-sheet.jataka-bw .jataka-dasha-lbl,
+.jataka-sheet.jataka-bw .text-\[\#B91C1C\],
+.jataka-sheet.jataka-bw .text-\[\#991B1B\],
+.jataka-sheet.jataka-bw .text-\[\#EA580C\],
+.jataka-sheet.jataka-bw .text-\[\#C2410C\],
+.jataka-sheet.jataka-bw .text-\[\#D97706\] {
+  color: #000000 !important;
+}
+
+.jataka-sheet.jataka-bw table.jataka-gochara {
+  background: #ffffff !important;
+}
+
+.jataka-sheet.jataka-bw table.jataka-gochara th,
+.jataka-sheet.jataka-bw table.jataka-gochara td {
+  border-color: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw table.jataka-gochara .jataka-gochara-split {
+  border-right-color: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw table.jataka-gochara thead th {
+  background: #f3f4f6 !important;
+  color: #000000 !important;
+}
+
+.jataka-sheet.jataka-bw table.jataka-gochara td input,
+.jataka-sheet.jataka-bw .jataka-autosize-input,
+.jataka-sheet.jataka-bw .jataka-dasha-row input,
+.jataka-sheet.jataka-bw .jataka-ganaka-input {
+  background: #fafafa !important;
+  color: #000000 !important;
+  border-bottom-color: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-autosize-val,
+.jataka-sheet.jataka-bw .jataka-dasha-span,
+.jataka-sheet.jataka-bw .jataka-ganaka-val {
+  background: transparent !important;
+  color: #000000 !important;
+  border-bottom: 1px dotted #1c1917 !important;
+  border-radius: 0 !important;
+}
+
+.jataka-sheet.jataka-bw .jataka-dasha-block {
+  border-bottom-color: #78716c !important;
+}
+
+.jataka-sheet.jataka-bw svg [fill="#B91C1C"],
+.jataka-sheet.jataka-bw svg [fill="#991B1B"],
+.jataka-sheet.jataka-bw svg [fill="#EA580C"],
+.jataka-sheet.jataka-bw svg [fill="#C2410C"],
+.jataka-sheet.jataka-bw svg [fill="#D97706"],
+.jataka-sheet.jataka-bw svg [fill="#3F160A"],
+.jataka-sheet.jataka-bw svg [fill="#5C1D0C"] {
+  fill: #1c1917 !important;
+}
+
+.jataka-sheet.jataka-bw svg [stroke="#B91C1C"],
+.jataka-sheet.jataka-bw svg [stroke="#991B1B"],
+.jataka-sheet.jataka-bw svg [stroke="#EA580C"],
+.jataka-sheet.jataka-bw svg [stroke="#C2410C"],
+.jataka-sheet.jataka-bw svg [stroke="#D97706"],
+.jataka-sheet.jataka-bw svg [stroke="#3F160A"],
+.jataka-sheet.jataka-bw svg [stroke="#5C1D0C"] {
+  stroke: #1c1917 !important;
+}
+
+
+

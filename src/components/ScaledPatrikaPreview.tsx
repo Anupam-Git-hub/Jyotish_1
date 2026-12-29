@@ -68,14 +68,14 @@ export function ScaledPatrikaPreview({
               ? `A4 ପ୍ରିଭ୍ୟୁ (${Math.round(activeScale * 100)}%)`
               : `A4 Preview (${Math.round(activeScale * 100)}%)`}
           </span>
-          <div className="inline-flex p-0.5 bg-slate-200/80 rounded-md">
+          <div className="inline-flex p-0.5 bg-[#FEF3C7] border border-[#EA580C]/35 rounded-md">
             <button
               type="button"
               onClick={() => setZoomMode('fit')}
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded inline-flex items-center gap-1 cursor-pointer transition-colors ${
+              className={`min-h-[30px] px-2.5 py-1 text-[11px] font-semibold rounded inline-flex items-center gap-1 cursor-pointer transition-colors ${
                 zoomMode === 'fit'
-                  ? 'bg-white text-[#9A3412] shadow-xs'
-                  : 'text-slate-600'
+                  ? 'bg-white text-[#991B1B] shadow-xs'
+                  : 'text-[#9A3412]'
               }`}
             >
               <Minimize2 className="w-3 h-3" />
@@ -84,10 +84,10 @@ export function ScaledPatrikaPreview({
             <button
               type="button"
               onClick={() => setZoomMode('actual')}
-              className={`px-2.5 py-1 text-[11px] font-semibold rounded inline-flex items-center gap-1 cursor-pointer transition-colors ${
+              className={`min-h-[30px] px-2.5 py-1 text-[11px] font-semibold rounded inline-flex items-center gap-1 cursor-pointer transition-colors ${
                 zoomMode === 'actual'
-                  ? 'bg-white text-[#9A3412] shadow-xs'
-                  : 'text-slate-600'
+                  ? 'bg-white text-[#991B1B] shadow-xs'
+                  : 'text-[#9A3412]'
               }`}
             >
               <Maximize2 className="w-3 h-3" />
@@ -102,7 +102,7 @@ export function ScaledPatrikaPreview({
         ref={containerRef}
         className={`patrika-scale-outer w-full ${
           zoomMode === 'actual' && isScaledDown
-            ? 'overflow-x-auto pb-2'
+            ? 'overflow-x-auto touch-scroll-x pb-2'
             : 'overflow-hidden'
         }`}
         style={
